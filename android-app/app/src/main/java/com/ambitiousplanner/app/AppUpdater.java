@@ -17,7 +17,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 public final class AppUpdater {
-    public static final String DEFAULT_UPDATE_URL = "https://ambitious-planner-2027-psi.vercel.app/version.json";
+    public static final String DEFAULT_UPDATE_URL = "https://ark-planner-2027.vercel.app/version.json";
     private static final String PREF_NAME = "planner_updater";
     private static final String KEY_URL = "update_url";
     private static final ExecutorService IO_EXEC = Executors.newSingleThreadExecutor();

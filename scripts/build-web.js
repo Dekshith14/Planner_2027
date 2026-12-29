@@ -1305,7 +1305,7 @@ const NEW_NOTIFY_AND_RAIL = `  /* ---- reminders: native Android background alar
       if (window.AndroidBridge && window.AndroidBridge.getUpdateUrl) {
         try { return window.AndroidBridge.getUpdateUrl(); } catch (e) { }
       }
-      return 'https://ambitious-planner-2027-psi.vercel.app/version.json';
+      return 'https://ark-planner-2027.vercel.app/version.json';
     },
     setUrl: function (u) {
       if (window.AndroidBridge && window.AndroidBridge.setUpdateUrl) {
