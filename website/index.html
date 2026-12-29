@@ -1,0 +1,451 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#05070B">
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
+<title>Ambitious Planner 2027 — Releases, Android APK &amp; Web Planner</title>
+<meta name="description" content="Download the official Ambitious Planner 2027 Android APK, browse release notes and SHA-256 verification checksums, or launch the Web Planner directly in your browser.">
+<style>
+  :root {
+    --bg: #05070b;
+    --bg-2: #0a1019;
+    --panel: rgba(12, 18, 28, .72);
+    --panel-strong: rgba(14, 21, 32, .88);
+    --hair: rgba(255, 255, 255, .11);
+    --hair-strong: rgba(255, 255, 255, .2);
+    --ice: #f2f7fb;
+    --mist: #a6b7c9;
+    --dim: #798ca1;
+    --ac: #4de1b8;
+    --ac-rgb: 77, 225, 184;
+    --ink: #04130f;
+    --r: 1.35rem;
+    --wrap: 72rem;
+    --ease: cubic-bezier(.23, 1, .32, 1);
+  }
+  *, *::before, *::after { box-sizing: border-box; }
+  html { scroll-behavior: smooth; background: var(--bg); color: var(--ice); font-family: ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; line-height: 1.5; -webkit-font-smoothing: antialiased; }
+  body { margin: 0; min-height: 100dvh; background:
+    radial-gradient(65rem 36rem at 12% -6%, rgba(var(--ac-rgb), .14), transparent 62%),
+    radial-gradient(48rem 32rem at 90% 8%, rgba(86, 178, 235, .12), transparent 60%),
+    linear-gradient(180deg, var(--bg), #06090f 45%, var(--bg));
+    overflow-x: hidden;
+  }
+  a { color: inherit; }
+  .skip { position: absolute; left: -9999px; }
+  .skip:focus { position: fixed; left: 1rem; top: 1rem; z-index: 100; padding: .65rem 1rem; border-radius: .75rem; background: var(--ice); color: var(--ink); font-weight: 600; text-decoration: none; }
+
+  .wrap { width: min(100% - 2.4rem, var(--wrap)); margin-inline: auto; }
+  .glass {
+    background: linear-gradient(180deg, rgba(255, 255, 255, .07), rgba(255, 255, 255, .02) 48%), var(--panel);
+    box-shadow: inset 0 0 0 1px var(--hair), inset 0 1px 0 rgba(255, 255, 255, .16), 0 1.2rem 2.8rem rgba(0, 0, 0, .42);
+    backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+    border-radius: var(--r);
+  }
+
+  /* Navigation */
+  .nav-wrap { position: sticky; top: 0; z-index: 30; backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); background: rgba(5, 7, 11, .76); border-bottom: 1px solid rgba(255, 255, 255, .07); }
+  .nav { min-height: 4.4rem; display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+  .brand { display: inline-flex; align-items: center; gap: .65rem; text-decoration: none; font-weight: 600; letter-spacing: -.01em; font-size: 1.02rem; }
+  .brand-mark { width: 2.15rem; height: 2.15rem; border-radius: .5rem; display: inline-flex; overflow: hidden; flex: none; }
+  .brand-mark img { width: 100%; height: 100%; display: block; }
+  .nav-links { display: flex; align-items: center; gap: 1.35rem; color: var(--mist); font-size: .95rem; }
+  .nav-links a { text-decoration: none; padding: .4rem 0; transition: color .15s ease; }
+  .nav-links a:hover { color: var(--ice); }
+  .nav-actions { display: flex; align-items: center; gap: .55rem; }
+
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: .5rem;
+    min-height: 44px; padding: .62rem 1.15rem; border-radius: .9rem; border: 0; cursor: pointer;
+    font: inherit; font-size: .95rem; font-weight: 500; text-decoration: none; white-space: nowrap;
+    background: rgba(255, 255, 255, .09); color: var(--ice); box-shadow: inset 0 0 0 1px var(--hair-strong);
+    transition: transform .12s var(--ease), background-color .16s ease, box-shadow .16s ease;
+  }
+  .btn:hover { background: rgba(255, 255, 255, .15); transform: translateY(-1px); }
+  .btn:active { transform: translateY(0) scale(.98); }
+  .btn.solid { background: var(--ice); color: var(--ink); font-weight: 600; box-shadow: none; }
+  .btn.solid:hover { background: #fff; }
+  .btn.accent { background: var(--ac); color: var(--ink); font-weight: 600; box-shadow: 0 0 1.4rem rgba(var(--ac-rgb), .32); }
+  .btn.accent:hover { background: #6cebc8; }
+  .btn.small { min-height: 38px; padding: .42rem .85rem; font-size: .88rem; border-radius: .75rem; }
+  .btn:focus-visible, a:focus-visible { outline: 2px solid var(--ac); outline-offset: 2px; }
+
+  /* Hero */
+  .hero { min-height: calc(100dvh - 4.5rem); display: flex; align-items: center; padding: clamp(2.6rem, 5vw, 4.5rem) 0; }
+  .hero-grid { display: grid; grid-template-columns: minmax(0, 1.12fr) minmax(0, .88fr); gap: clamp(1.8rem, 4vw, 3.2rem); align-items: center; }
+  .pill { display: inline-flex; align-items: center; gap: .5rem; padding: .38rem .85rem; border-radius: 99rem; font-size: .84rem; color: var(--ac); background: rgba(var(--ac-rgb), .12); box-shadow: inset 0 0 0 1px rgba(var(--ac-rgb), .36); margin-bottom: 1.15rem; }
+  .pill-dot { width: .45rem; height: .45rem; border-radius: 50%; background: var(--ac); box-shadow: 0 0 .5rem var(--ac); }
+  h1 { margin: 0 0 1rem; font-size: clamp(2.2rem, 4.7vw, 3.5rem); font-weight: 500; line-height: 1.07; letter-spacing: -.03em; }
+  .lead { margin: 0 0 1.75rem; max-width: 36rem; color: var(--mist); font-size: clamp(1.02rem, 1.4vw, 1.16rem); line-height: 1.58; }
+  .hero-ctas { display: flex; flex-wrap: wrap; gap: .75rem; margin-bottom: 1.35rem; }
+  .hero-facts { display: flex; flex-wrap: wrap; gap: .5rem 1.25rem; color: var(--dim); font-size: .88rem; }
+  .hero-facts span { display: inline-flex; align-items: center; gap: .4rem; }
+
+  /* Live UI Preview Mockup */
+  .preview-shell { padding: 1.2rem; border-radius: 1.75rem; position: relative; }
+  .preview-top { display: flex; align-items: flex-end; justify-content: space-between; margin-bottom: .9rem; }
+  .preview-date { font-size: .82rem; color: var(--mist); margin: 0; }
+  .preview-hi { font-size: 1.48rem; font-weight: 400; margin: .15rem 0 0; letter-spacing: -.02em; }
+  .preview-tag { font-size: .78rem; padding: .24rem .6rem; border-radius: 99rem; background: rgba(255, 255, 255, .08); color: var(--mist); }
+  .preview-ask { display: flex; align-items: center; justify-content: space-between; gap: .5rem; padding: .42rem .45rem .42rem 1rem; border-radius: 99rem; background: rgba(255, 255, 255, .06); box-shadow: inset 0 0 0 1px var(--hair-strong); margin-bottom: .95rem; font-size: .9rem; color: var(--mist); }
+  .preview-add { padding: .38rem .92rem; border-radius: 99rem; background: var(--ice); color: var(--ink); font-weight: 600; font-size: .84rem; }
+  .preview-cards { display: grid; grid-template-columns: 1.15fr .85fr; gap: .75rem; margin-bottom: .85rem; }
+  .mini-panel { padding: .9rem; border-radius: 1.1rem; background: rgba(6, 9, 14, .64); box-shadow: inset 0 0 0 1px var(--hair); }
+  .mini-panel h3 { margin: 0 0 .55rem; font-size: .88rem; font-weight: 500; color: var(--mist); display: flex; justify-content: space-between; }
+  .mini-panel h3 strong { color: var(--ice); font-weight: 500; }
+  .task-item { display: flex; align-items: center; justify-content: space-between; gap: .5rem; padding: .42rem 0; font-size: .86rem; border-bottom: 1px solid rgba(255, 255, 255, .06); }
+  .task-item:last-child { border-bottom: 0; padding-bottom: 0; }
+  .task-dot { width: .52rem; height: .52rem; border-radius: 50%; border: 1.5px solid var(--ac); flex: none; margin-right: .35rem; display: inline-block; }
+  .task-time { color: var(--dim); font-size: .8rem; font-variant-numeric: tabular-nums; }
+  .water-gauge { margin-top: .55rem; height: .55rem; border-radius: 99rem; background: rgba(255, 255, 255, .08); overflow: hidden; }
+  .water-gauge > i { display: block; width: 42%; height: 100%; border-radius: 99rem; background: linear-gradient(90deg, #43b5ff, var(--ac)); }
+  .preview-bar { display: grid; grid-template-columns: repeat(5, 1fr); gap: .25rem; padding: .4rem; border-radius: 1rem; background: rgba(8, 12, 18, .9); box-shadow: inset 0 0 0 1px var(--hair); text-align: center; font-size: .74rem; color: var(--dim); }
+  .preview-bar span { padding: .35rem .2rem; border-radius: .7rem; }
+  .preview-bar span.on { color: var(--ice); background: rgba(var(--ac-rgb), .18); box-shadow: inset 0 0 0 1px rgba(var(--ac-rgb), .35); }
+
+  /* Sections */
+  section.block { padding: clamp(2.4rem, 5vw, 4rem) 0; border-top: 1px solid rgba(255, 255, 255, .07); }
+  .sec-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 1rem; flex-wrap: wrap; margin-bottom: 1.8rem; }
+  .sec-head h2 { margin: 0; font-size: clamp(1.6rem, 3vw, 2.25rem); font-weight: 500; letter-spacing: -.02em; }
+  .sec-head p { margin: .35rem 0 0; color: var(--mist); max-width: 40rem; }
+
+  /* Latest spotlight & Release timeline */
+  .spotlight { padding: 1.5rem; margin-bottom: 1.6rem; display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, .65fr); gap: 1.4rem; align-items: center; }
+  .ver-row { display: flex; align-items: center; flex-wrap: wrap; gap: .6rem; margin-bottom: .65rem; }
+  .ver-title { font-size: 1.42rem; font-weight: 600; margin: 0; }
+  .badge { padding: .22rem .62rem; border-radius: 99rem; font-size: .78rem; font-weight: 500; background: rgba(255, 255, 255, .09); color: var(--mist); }
+  .badge.latest { background: rgba(var(--ac-rgb), .16); color: var(--ac); box-shadow: inset 0 0 0 1px rgba(var(--ac-rgb), .4); }
+  .changelog { margin: .65rem 0 0; padding-left: 1.2rem; color: var(--mist); display: flex; flex-direction: column; gap: .42rem; font-size: .96rem; }
+  .dl-box { padding: 1.15rem; border-radius: 1.1rem; background: rgba(5, 8, 13, .66); box-shadow: inset 0 0 0 1px var(--hair); display: flex; flex-direction: column; gap: .75rem; }
+  .sha-row { display: flex; align-items: center; gap: .45rem; font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: .78rem; color: var(--dim); background: rgba(255, 255, 255, .04); padding: .48rem .65rem; border-radius: .65rem; overflow: hidden; }
+  .sha-val { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; }
+  .copy-btn { border: 0; background: rgba(255, 255, 255, .1); color: var(--ice); font: inherit; font-size: .76rem; padding: .28rem .58rem; border-radius: .45rem; cursor: pointer; min-height: 28px; }
+  .copy-btn:hover { background: rgba(255, 255, 255, .2); }
+
+  .release-list { display: grid; gap: 1rem; }
+  .rel-card { padding: 1.25rem 1.35rem; border-radius: 1.2rem; background: rgba(10, 15, 23, .68); box-shadow: inset 0 0 0 1px var(--hair); }
+  .rel-top { display: flex; align-items: center; justify-content: space-between; gap: .8rem; flex-wrap: wrap; }
+  .rel-meta { color: var(--dim); font-size: .88rem; }
+
+  /* Sync guide cards */
+  .guide-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; }
+  .guide-card { padding: 1.3rem; display: flex; flex-direction: column; gap: .55rem; }
+  .guide-num { width: 2rem; height: 2rem; border-radius: .65rem; display: grid; place-items: center; font-size: .88rem; font-weight: 600; background: rgba(var(--ac-rgb), .14); color: var(--ac); box-shadow: inset 0 0 0 1px rgba(var(--ac-rgb), .35); margin-bottom: .25rem; }
+  .guide-card h3 { margin: 0; font-size: 1.08rem; font-weight: 600; }
+  .guide-card p { margin: 0; color: var(--mist); font-size: .94rem; line-height: 1.55; }
+
+  /* Footer */
+  footer { padding: 2rem 0 3rem; border-top: 1px solid rgba(255, 255, 255, .07); color: var(--dim); font-size: .9rem; }
+  .foot-row { display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap; }
+  .foot-links { display: flex; flex-wrap: wrap; gap: 1.2rem; }
+  .foot-links a { text-decoration: none; color: var(--mist); }
+  .foot-links a:hover { color: var(--ice); }
+
+  @media (max-width: 900px) {
+    .hero-grid, .spotlight, .guide-grid { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 640px) {
+    .wrap { width: min(100% - 1.5rem, var(--wrap)); }
+    .nav { min-height: 3.9rem; gap: .6rem; }
+    .brand { font-size: .94rem; white-space: nowrap; }
+    .nav-links { display: none; }
+    .nav-actions .btn { padding: .44rem .78rem; font-size: .84rem; min-height: 40px; }
+    .nav-actions .nav-web { display: none; }
+    .hero { min-height: auto; display: block; padding: 2.2rem 0 2.6rem; }
+    .hero-ctas .btn { width: 100%; }
+    .preview-cards { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="nav-wrap">
+  <div class="wrap nav">
+    <a class="brand" href="./">
+      <span class="brand-mark" aria-hidden="true">
+        <img src="favicon.svg" alt="" width="34" height="34">
+      </span>
+      <span>Ambitious Planner 2027</span>
+    </a>
+    <nav class="nav-links" aria-label="Primary">
+      <a href="#releases">Releases</a>
+      <a href="#sync-guide">Sync &amp; Privacy</a>
+      <a href="version.json">version.json</a>
+    </nav>
+    <div class="nav-actions">
+      <a class="btn small nav-web" href="app.html">Sign in on Web</a>
+      <a class="btn small accent" id="nav-apk-link" href="downloads/Ambitious-Planner-2027.apk" download>Download APK</a>
+    </div>
+  </div>
+</header>
+
+<main id="main">
+  <section class="hero">
+    <div class="wrap hero-grid">
+      <div>
+        <div class="pill" id="hero-pill">
+          <span class="pill-dot" aria-hidden="true"></span>
+          <span id="hero-pill-text">Latest Release · v1.3.0 · Verified APK</span>
+        </div>
+        <h1>Plan days in one sentence. On Android or the web.</h1>
+        <p class="lead">Natural-language task capture, background Android reminders, hydration in liters, workouts in kg and km, habits, focus timer, and PIN + biometric security — stored privately on your device.</p>
+        <div class="hero-ctas">
+          <a class="btn accent" id="hero-dl-btn" href="downloads/Ambitious-Planner-2027.apk" download>Download Android APK (v1.3.0)</a>
+          <a class="btn solid" href="app.html">Open Web Sign In</a>
+        </div>
+        <div class="hero-facts" id="hero-facts">
+          <span>Android 8.0+ APK (~1.8 MB)</span>
+          <span>AES-256 local encryption</span>
+          <span>Auto in-app APK updater</span>
+        </div>
+      </div>
+
+      <aside class="glass preview-shell" aria-label="App interface preview">
+        <div class="preview-top">
+          <div>
+            <p class="preview-date">Tuesday, December 29</p>
+            <p class="preview-hi">Good evening</p>
+          </div>
+          <span class="preview-tag">v1.3.0</span>
+        </div>
+        <div class="preview-ask">
+          <span>gym at 8, drank 0.5 L water</span>
+          <span class="preview-add">Add</span>
+        </div>
+        <div class="preview-cards">
+          <div class="mini-panel">
+            <h3><span>Today</span><strong>2 planned</strong></h3>
+            <div class="task-item"><span><i class="task-dot"></i>Gym session</span><span class="task-time">08:00</span></div>
+            <div class="task-item"><span><i class="task-dot"></i>Deep work sprint</span><span class="task-time">10:30</span></div>
+          </div>
+          <div class="mini-panel">
+            <h3><span>Water</span><strong>0.85 of 2 L</strong></h3>
+            <p style="margin:0;color:var(--mist);font-size:.82rem;">Metric units: L · kg · km</p>
+            <div class="water-gauge"><i></i></div>
+          </div>
+        </div>
+        <div class="preview-bar" aria-hidden="true">
+          <span class="on">Today</span>
+          <span>Week</span>
+          <span>Habits</span>
+          <span>Focus</span>
+          <span>More</span>
+        </div>
+      </aside>
+    </div>
+  </section>
+
+  <section class="block" id="releases">
+    <div class="wrap">
+      <div class="sec-head">
+        <div>
+          <h2>Releases &amp; Version Changes</h2>
+          <p>Android checks <code>/version.json</code> automatically and verifies the SHA-256 checksum before launching the native PackageInstaller update dialog.</p>
+        </div>
+        <a class="btn small" href="version.json">View live JSON feed</a>
+      </div>
+
+      <div class="glass spotlight" id="latest-spotlight"></div>
+      <div class="release-list" id="release-history"></div>
+    </div>
+  </section>
+
+  <section class="block" id="sync-guide">
+    <div class="wrap">
+      <div class="sec-head">
+        <div>
+          <h2>Mobile &amp; Web Data Guide</h2>
+          <p>Every account stays 100% local on the device where you created it — mobile and web do not share a cloud database.</p>
+        </div>
+        <a class="btn small solid" href="app.html">Go to Web Sign In</a>
+      </div>
+
+      <div class="guide-grid">
+        <article class="glass guide-card">
+          <div class="guide-num">1</div>
+          <h3>Local-first privacy</h3>
+          <p>On Android, accounts and plans are stored encrypted via Android KeyStore AES-256 and mirrored synchronously to native SharedPreferences. On Web, data stays inside your browser.</p>
+        </article>
+        <article class="glass guide-card">
+          <div class="guide-num">2</div>
+          <h3>In-place APK updates</h3>
+          <p>Installing a newer APK (via the in-app prompt or downloading here) keeps your existing accounts, tasks, and PIN lock intact — never uninstall the old version first.</p>
+        </article>
+        <article class="glass guide-card">
+          <div class="guide-num">3</div>
+          <h3>Move data via backup</h3>
+          <p>To bring your phone data into the Web Planner (or move between phones), export an <strong>Encrypted backup (.json)</strong> in Settings and tap <strong>Restore from backup</strong> on sign-in.</p>
+        </article>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap foot-row">
+    <span>Ambitious Planner 2027 · Offline-first Android &amp; Web Planner</span>
+    <div class="foot-links">
+      <a href="#releases">Releases</a>
+      <a href="downloads/Ambitious-Planner-2027.apk" download>Download APK</a>
+      <a href="app.html">Web Sign In</a>
+      <a href="version.json">version.json</a>
+    </div>
+  </div>
+</footer>
+
+<script>
+(function () {
+  /*__RELEASE_DATA_START__*/
+  var FALLBACK_MANIFEST = {
+    "versionCode": 4,
+    "versionName": "1.3.0",
+    "releasedAt": "2026-12-29",
+    "apkUrl": "/downloads/Ambitious-Planner-2027.apk",
+    "pageUrl": "/#releases",
+    "sizeBytes": 1843543,
+    "sha256": "bab4c470a5d35c98575c9980c69dc705da5f043c728e09af6584ba6bb3e1b669",
+    "changelog": [
+      "Added automatic in-app update checker using Android PackageInstaller & SHA-256 verification",
+      "Added Settings > App updates with installed build info and editable HTTPS release URL",
+      "Added web release portal (/), live version manifest (/version.json), and Web Sign In (/app)"
+    ],
+    "releases": [
+      {
+        "versionCode": 4,
+        "versionName": "1.3.0",
+        "releasedAt": "2026-12-29",
+        "apkUrl": "/downloads/Ambitious-Planner-2027.apk",
+        "changes": [
+          "Added automatic in-app update checker using Android PackageInstaller & SHA-256 verification",
+          "Added Settings > App updates with installed build info and editable HTTPS release URL",
+          "Added web release portal (/), live version manifest (/version.json), and Web Sign In (/app)"
+        ]
+      },
+      {
+        "versionCode": 3,
+        "versionName": "1.2.0",
+        "releasedAt": "2026-12-29",
+        "changes": [
+          "Added synchronous Android SharedPreferences storage mirror & startup hydration so account data persists across updates cleanly",
+          "Bumped APK versionCode above v1/v2 so Android PackageInstaller updates in place without wiping data",
+          "Added Restore from backup directly on the Sign In / Create Account screen (plain & encrypted .json)"
+        ]
+      },
+      {
+        "versionCode": 2,
+        "versionName": "1.1.0",
+        "releasedAt": "2026-12-29",
+        "changes": [
+          "Redesigned mobile bottom navigation to 5 clean tabs (Today, Week, Habits, Focus, More)",
+          "Switched default units to Liters (L), kilograms (kg), and kilometers (km)",
+          "Added Android KeyStore AES-256 storage encryption, 4-6 digit PIN + Biometric lock, FLAG_SECURE, and encrypted backups"
+        ]
+      },
+      {
+        "versionCode": 1,
+        "versionName": "1.0.0",
+        "releasedAt": "2026-12-29",
+        "changes": [
+          "Initial Android APK wrapper preserving the liquid glassmorphism UI",
+          "Added multi-account Sign In / Create Account and exact AlarmManager task & focus reminders"
+        ]
+      }
+    ]
+  };
+  /*__RELEASE_DATA_END__*/
+
+  function fmtSize(bytes) {
+    if (!bytes || bytes <= 0) return '~1.8 MB';
+    return (bytes / (1024 * 1024)).toFixed(2) + ' MB';
+  }
+  function esc(str) {
+    return String(str == null ? '' : str)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
+  function normalizeApkUrl(u) {
+    if (!u) return 'downloads/Ambitious-Planner-2027.apk';
+    return u.charAt(0) === '/' ? u.slice(1) : u;
+  }
+
+  function renderManifest(m) {
+    var apkHref = normalizeApkUrl(m.apkUrl);
+    var sizeTxt = fmtSize(m.sizeBytes);
+    var pillText = document.getElementById('hero-pill-text');
+    var dlBtn = document.getElementById('hero-dl-btn');
+    var navApk = document.getElementById('nav-apk-link');
+    if (pillText) pillText.textContent = 'Latest Release · v' + m.versionName + ' · ' + sizeTxt + ' APK';
+    if (dlBtn) { dlBtn.textContent = 'Download Android APK (v' + m.versionName + ')'; dlBtn.href = apkHref; }
+    if (navApk) navApk.href = apkHref;
+
+    var spot = document.getElementById('latest-spotlight');
+    if (spot) {
+      var notes = Array.isArray(m.changelog) && m.changelog.length ? m.changelog : ((m.releases && m.releases[0] && m.releases[0].changes) || []);
+      var sha = m.sha256 ? m.sha256 : 'Run build-release.js to compute APK checksum';
+      spot.innerHTML =
+        '<div>' +
+          '<div class="ver-row">' +
+            '<h3 class="ver-title">Ambitious Planner v' + esc(m.versionName) + '</h3>' +
+            '<span class="badge latest">Latest · Build ' + esc(m.versionCode) + '</span>' +
+            '<span class="badge">' + esc(m.releasedAt || '') + '</span>' +
+          '</div>' +
+          '<ul class="changelog">' + notes.map(function (c) { return '<li>' + esc(c) + '</li>'; }).join('') + '</ul>' +
+        '</div>' +
+        '<div class="dl-box">' +
+          '<div style="display:flex;justify-content:space-between;align-items:center;font-size:.9rem;color:var(--mist);">' +
+            '<span>Signed Release APK</span><strong style="color:var(--ice);">' + esc(sizeTxt) + '</strong>' +
+          '</div>' +
+          '<a class="btn accent" href="' + esc(apkHref) + '" download>Download v' + esc(m.versionName) + ' APK</a>' +
+          '<div class="sha-row" title="' + esc(sha) + '">' +
+            '<span>SHA-256</span>' +
+            '<span class="sha-val" id="sha-txt">' + esc(sha) + '</span>' +
+            (m.sha256 ? '<button class="copy-btn" type="button" id="copy-sha">Copy</button>' : '') +
+          '</div>' +
+        '</div>';
+
+      var copyBtn = document.getElementById('copy-sha');
+      if (copyBtn && m.sha256) {
+        copyBtn.onclick = function () {
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(m.sha256).then(function () {
+              copyBtn.textContent = 'Copied';
+              setTimeout(function () { copyBtn.textContent = 'Copy'; }, 1800);
+            });
+          }
+        };
+      }
+    }
+
+    var listEl = document.getElementById('release-history');
+    if (listEl) {
+      var rels = Array.isArray(m.releases) ? m.releases : [];
+      listEl.innerHTML = rels.map(function (r, idx) {
+        var rHref = r.apkUrl ? normalizeApkUrl(r.apkUrl) : '';
+        return '<article class="rel-card">' +
+          '<div class="rel-top">' +
+            '<div class="ver-row" style="margin:0;">' +
+              '<strong style="font-size:1.1rem;">v' + esc(r.versionName) + '</strong>' +
+              '<span class="badge ' + (idx === 0 ? 'latest' : '') + '">Build ' + esc(r.versionCode) + (idx === 0 ? ' · Current' : '') + '</span>' +
+              '<span class="rel-meta">' + esc(r.releasedAt || '') + '</span>' +
+            '</div>' +
+            (rHref ? '<a class="btn small" href="' + esc(rHref) + '" download>Download APK</a>' : '') +
+          '</div>' +
+          '<ul class="changelog">' + (r.changes || []).map(function (c) { return '<li>' + esc(c) + '</li>'; }).join('') + '</ul>' +
+        '</article>';
+      }).join('');
+    }
+  }
+
+  renderManifest(FALLBACK_MANIFEST);
+  if (location.protocol.indexOf('http') === 0 && window.fetch) {
+    fetch('version.json', { cache: 'no-store' })
+      .then(function (res) { return res.ok ? res.json() : null; })
+      .then(function (data) { if (data && data.versionCode) renderManifest(data); })
+      .catch(function () {});
+  }
+})();
+</script>
+</body>
+</html>

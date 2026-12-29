@@ -1,0 +1,56 @@
+{
+  "versionCode": 4,
+  "versionName": "1.3.0",
+  "releasedAt": "2026-12-29",
+  "apkUrl": "/downloads/Ambitious-Planner-2027.apk",
+  "pageUrl": "/#releases",
+  "sizeBytes": 1843543,
+  "sha256": "bab4c470a5d35c98575c9980c69dc705da5f043c728e09af6584ba6bb3e1b669",
+  "changelog": [
+    "Added automatic in-app update checker using Android PackageInstaller & SHA-256 verification",
+    "Added Settings > App updates with installed build info and editable HTTPS release URL",
+    "Added web release portal (/), live version manifest (/version.json), and Web Sign In (/app)"
+  ],
+  "releases": [
+    {
+      "versionCode": 4,
+      "versionName": "1.3.0",
+      "releasedAt": "2026-12-29",
+      "apkUrl": "/downloads/Ambitious-Planner-2027.apk",
+      "changes": [
+        "Added automatic in-app update checker using Android PackageInstaller & SHA-256 verification",
+        "Added Settings > App updates with installed build info and editable HTTPS release URL",
+        "Added web release portal (/), live version manifest (/version.json), and Web Sign In (/app)"
+      ]
+    },
+    {
+      "versionCode": 3,
+      "versionName": "1.2.0",
+      "releasedAt": "2026-12-29",
+      "changes": [
+        "Added synchronous Android SharedPreferences storage mirror & startup hydration so account data persists across updates cleanly",
+        "Bumped APK versionCode above v1/v2 so Android PackageInstaller updates in place without wiping data",
+        "Added Restore from backup directly on the Sign In / Create Account screen (plain & encrypted .json)"
+      ]
+    },
+    {
+      "versionCode": 2,
+      "versionName": "1.1.0",
+      "releasedAt": "2026-12-29",
+      "changes": [
+        "Redesigned mobile bottom navigation to 5 clean tabs (Today, Week, Habits, Focus, More)",
+        "Switched default units to Liters (L), kilograms (kg), and kilometers (km)",
+        "Added Android KeyStore AES-256 storage encryption, 4-6 digit PIN + Biometric lock, FLAG_SECURE, and encrypted backups"
+      ]
+    },
+    {
+      "versionCode": 1,
+      "versionName": "1.0.0",
+      "releasedAt": "2026-12-29",
+      "changes": [
+        "Initial Android APK wrapper preserving the liquid glassmorphism UI",
+        "Added multi-account Sign In / Create Account and exact AlarmManager task & focus reminders"
+      ]
+    }
+  ]
+}

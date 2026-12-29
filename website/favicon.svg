@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-labelledby="title">
+  <title id="title">Ark — Night Ridge</title>
+  <defs>
+    <clipPath id="disc">
+      <circle cx="256" cy="246" r="151"/>
+    </clipPath>
+  </defs>
+  <rect x="2" y="2" width="508" height="508" rx="110" fill="#101d22" stroke="#36554e" stroke-width="4"/>
+  <path clip-path="url(#disc)" fill="#6cebb1" d="
+    M72 69h368v247L309 218l-37 26-56-51L72 324Z
+    M72 379l145-132 54 50 37-26 132 100v53H72Z
+  "/>
+</svg>
