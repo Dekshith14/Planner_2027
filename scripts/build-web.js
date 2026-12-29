@@ -1120,32 +1120,21 @@ const NEW_NOTIFY_AND_RAIL = `  /* ---- reminders: native Android background alar
   function renderUpdateModal() {
     var el = updState.modalEl, d = updState.info;
     if (!el || !d) return;
-    var step = updState.step;
-    var working = step === 'downloading' || step === 'verifying' || step === 'installing';
-    var notes = Array.isArray(d.changelog) && d.changelog.length ? d.changelog : ['Stability & planner improvements'];
+    var notes = Array.isArray(d.changelog) && d.changelog.length ? d.changelog : ['Stability & security improvements'];
     var metaParts = [];
     if (d.releasedAt) metaParts.push(d.releasedAt);
     if (d.sizeBytes) metaParts.push(fmtBytes(d.sizeBytes));
+    var shaShort = d.sha256 ? ('SHA-256: ' + String(d.sha256).slice(0, 16) + '...') : '';
+    var targetUrl = d.pageUrl || d.apkUrl;
     var body = h('div.upd-card.glass.lens', { role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Update available' },
       h('div.upd-head', null,
         h('h2', { text: 'Update available' }),
         h('span.upd-badge', { text: 'v' + (d.versionName || d.versionCode) + (metaParts.length ? ' \\u00b7 ' + metaParts.join(' \\u00b7 ') : '') })),
       h('ul.upd-list', null, notes.map(function (line) { return h('li', { text: String(line) }); })),
-      working ? h('div', { style: 'display:flex;flex-direction:column;gap:.4rem;' },
-        h('div.upd-bar', null, h('i', { style: 'width:' + (updState.progress >= 0 ? updState.progress : 35) + '%' })),
-        h('p.help', { text: updState.msg || 'Preparing update...' })) : null,
-      updState.err ? h('p.err', { text: updState.err }) : null,
-      step === 'needs_permission' ? h('p.help.warn', { text: updState.msg || 'Allow installing updates from Ambitious Planner 2027, then tap Update now.' }) : null,
+      shaShort ? h('p.help', { text: shaShort + ' (verified release portal)' }) : null,
       h('div.row-actions', null,
-        step === 'needs_permission'
-          ? h('button.btn.solid', { type: 'button', text: 'Allow installs', 'data-fk': 'upd-perm', onclick: function () { WP.updateBridge.openInstallSettings(); } })
-          : null,
-        h('button.btn.solid', { type: 'button', disabled: working, text: working ? 'Updating...' : 'Update now', 'data-fk': 'upd-now', onclick: function () { WP.updateBridge.install(); } }),
-        d.pageUrl ? h('button.btn', { type: 'button', disabled: working, text: 'Release notes', 'data-fk': 'upd-page', onclick: function () {
-          if (window.AndroidBridge && window.AndroidBridge.openExternalUrl) window.AndroidBridge.openExternalUrl(d.pageUrl);
-          else window.open(d.pageUrl, '_blank', 'noopener');
-        } }) : null,
-        h('button.btn.ghost', { type: 'button', disabled: working, text: 'Later', 'data-fk': 'upd-later', onclick: function () { WP.updateBridge.dismiss(d.versionCode); } })));
+        targetUrl ? h('button.btn.solid', { type: 'button', text: 'Download in browser', 'data-fk': 'upd-dl', onclick: function () { WP.updateBridge.openDownload(); } }) : null,
+        h('button.btn.ghost', { type: 'button', text: 'Later', 'data-fk': 'upd-later', onclick: function () { WP.updateBridge.dismiss(d.versionCode); } })));
     el.replaceChildren(body);
     WP.glass.refresh();
   }
@@ -1177,34 +1166,13 @@ const NEW_NOTIFY_AND_RAIL = `  /* ---- reminders: native Android background alar
           showUpdateModal(d);
         }
       } else if (manual) {
-        toast('You are on the latest version (v' + (d.installedName || '1.3.0') + ')');
+        toast('You are on the latest version (v' + (d.installedName || '1.4.0') + ')');
       }
     } else if (d && !d.ok) {
       updState.info = d;
       updState.err = d.error || 'Could not check for updates.';
       if (manual) toast(updState.err);
     }
-    if ($('app') && !$('app').hidden && ui.view === 'settings') render();
-  };
-  window.__onUpdateProgress = function (raw) {
-    var p = parseJsonSafe(raw) || {};
-    updState.step = p.state || 'downloading';
-    updState.progress = typeof p.progress === 'number' ? p.progress : 0;
-    updState.msg = p.message || '';
-    if (p.state === 'error') {
-      updState.busy = false;
-      updState.err = p.message || 'Update failed.';
-    } else if (p.state === 'cancelled' || p.state === 'needs_permission') {
-      updState.busy = false;
-      updState.err = '';
-    } else if (p.state === 'installed') {
-      updState.busy = false;
-      updState.err = '';
-      hideUpdateModal();
-    } else {
-      updState.err = '';
-    }
-    if (updState.modalEl) renderUpdateModal();
     if ($('app') && !$('app').hidden && ui.view === 'settings') render();
   };
   function hasNotifPerm() {
@@ -1329,9 +1297,9 @@ const NEW_NOTIFY_AND_RAIL = `  /* ---- reminders: native Android background alar
     isSupported: function () { return !!(window.AndroidBridge && window.AndroidBridge.checkForUpdate); },
     installed: function () {
       if (window.AndroidBridge && window.AndroidBridge.getAppVersionJson) {
-        return parseJsonSafe(window.AndroidBridge.getAppVersionJson()) || { versionCode: 4, versionName: '1.3.0' };
+        return parseJsonSafe(window.AndroidBridge.getAppVersionJson()) || { versionCode: 5, versionName: '1.4.0' };
       }
-      return { versionCode: 4, versionName: '1.3.0' };
+      return { versionCode: 5, versionName: '1.4.0' };
     },
     getUrl: function () {
       if (window.AndroidBridge && window.AndroidBridge.getUpdateUrl) {
@@ -1344,17 +1312,6 @@ const NEW_NOTIFY_AND_RAIL = `  /* ---- reminders: native Android background alar
         try { return !!window.AndroidBridge.setUpdateUrl(String(u || '')); } catch (e) { return false; }
       }
       return false;
-    },
-    canInstall: function () {
-      if (window.AndroidBridge && window.AndroidBridge.canInstallPackages) {
-        try { return !!window.AndroidBridge.canInstallPackages(); } catch (e) { return true; }
-      }
-      return true;
-    },
-    openInstallSettings: function () {
-      if (window.AndroidBridge && window.AndroidBridge.openInstallPermissionSettings) {
-        try { window.AndroidBridge.openInstallPermissionSettings(); } catch (e) { }
-      }
     },
     state: function () { return updState; },
     check: function (manual, overrideUrl) {
@@ -1373,14 +1330,13 @@ const NEW_NOTIFY_AND_RAIL = `  /* ---- reminders: native Android background alar
       if (Date.now() - last < 6 * 3600 * 1000) return;
       WP.updateBridge.check(false);
     },
-    install: function () {
-      if (!WP.updateBridge.isSupported() || !updState.info || !updState.info.apkUrl) return;
-      updState.err = '';
-      updState.step = 'downloading';
-      updState.progress = 0;
-      if (updState.modalEl) renderUpdateModal();
-      try { window.AndroidBridge.startAppUpdate(updState.info.apkUrl, updState.info.sha256 || ''); }
-      catch (e) { updState.err = 'Could not start update.'; updState.step = 'error'; if (updState.modalEl) renderUpdateModal(); }
+    openDownload: function () {
+      var d = updState.info || {};
+      var u = d.pageUrl || d.apkUrl;
+      if (!u || String(u).indexOf('https://') !== 0) return;
+      if (window.AndroidBridge && window.AndroidBridge.openExternalUrl) window.AndroidBridge.openExternalUrl(u);
+      else window.open(u, '_blank', 'noopener');
+      hideUpdateModal();
     },
     openModal: function () { if (updState.info && updState.info.available) showUpdateModal(updState.info); },
     dismiss: function (code) {
@@ -1574,11 +1530,6 @@ const NEW_LIFECYCLE = `    var bgAt = 0, locked = false;
       }
       bgAt = 0;
       focus.beat(); newDay(); WP.notifyBridge.sync();
-      if (updState.step === 'needs_permission' && WP.updateBridge.canInstall()) {
-        updState.step = 'ready';
-        updState.msg = 'Permission allowed — tap Update now.';
-        if (updState.modalEl) renderUpdateModal();
-      }
       if (!$('app').hidden && ui.view === 'settings') render();
     };
     window.__openView = function (viewName) {
@@ -2117,7 +2068,7 @@ const NEW_SETTINGS = `  /* ================= Settings ================= */
             h('div.row-actions', null,
               h('button.btn.small', { type: 'button', text: updSt.busy ? 'Checking...' : 'Check for updates', 'data-fk': 's-updchk', disabled: updSt.busy, onclick: function () { WP.updateBridge.check(true); } }),
               (updRemote && updRemote.ok && updRemote.available)
-                ? h('button.btn.small.solid', { type: 'button', text: 'View & install v' + updRemote.versionName, 'data-fk': 's-updopen', onclick: function () { WP.updateBridge.openModal(); } })
+                ? h('button.btn.small.solid', { type: 'button', text: 'View update v' + updRemote.versionName, 'data-fk': 's-updopen', onclick: function () { WP.updateBridge.openModal(); } })
                 : null),
             h('div.upd-url-row', null,
               h('input.field', { id: 'upd-url-in', type: 'url', value: updUrlVal, placeholder: 'https://your-site.vercel.app/version.json', 'aria-label': 'Update release URL', 'data-fk': 's-updurl' }),

@@ -105,6 +105,12 @@ public class MainActivity extends Activity {
         s.setDatabaseEnabled(true);
         s.setAllowFileAccess(false);
         s.setAllowContentAccess(false);
+        s.setAllowFileAccessFromFileURLs(false);
+        s.setAllowUniversalAccessFromFileURLs(false);
+        s.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            s.setSafeBrowsingEnabled(true);
+        }
         s.setSupportMultipleWindows(true);
         s.setJavaScriptCanOpenWindowsAutomatically(true);
         s.setMediaPlaybackRequiresUserGesture(false);
@@ -344,16 +350,6 @@ public class MainActivity extends Activity {
         }
     }
 
-    public void notifyUpdateProgress(String json) {
-        if (webView != null) {
-            String quoted = JSONObject.quote(json != null ? json : "{}");
-            webView.post(() -> webView.evaluateJavascript(
-                "window.__onUpdateProgress && window.__onUpdateProgress(" + quoted + ")",
-                null
-            ));
-        }
-    }
-
     private void openViewInJs(String view) {
         String safe = view.replaceAll("[^a-zA-Z0-9_-]", "");
         if (webView != null && !safe.isEmpty()) {
@@ -362,7 +358,7 @@ public class MainActivity extends Activity {
     }
 
     private void openExternalUri(Uri uri) {
-        if (uri == null) return;
+        if (uri == null || !"https".equalsIgnoreCase(uri.getScheme())) return;
         try {
             Intent intent = new Intent(Intent.ACTION_VIEW, uri);
             startActivity(intent);
@@ -593,28 +589,13 @@ public class MainActivity extends Activity {
         }
 
         @JavascriptInterface
-        public boolean canInstallPackages() {
-            return AppUpdater.canInstallPackages(MainActivity.this);
-        }
-
-        @JavascriptInterface
-        public void openInstallPermissionSettings() {
-            runOnUiThread(() -> AppUpdater.openInstallPermissionSettings(MainActivity.this));
-        }
-
-        @JavascriptInterface
         public void checkForUpdate(String overrideUrl) {
             AppUpdater.checkForUpdate(MainActivity.this, overrideUrl);
         }
 
         @JavascriptInterface
-        public void startAppUpdate(String apkUrl, String expectedSha256) {
-            AppUpdater.downloadAndInstall(MainActivity.this, apkUrl, expectedSha256);
-        }
-
-        @JavascriptInterface
         public void openExternalUrl(String url) {
-            if (url == null || (!url.startsWith("https://") && !url.startsWith("http://"))) return;
+            if (url == null || !url.startsWith("https://")) return;
             runOnUiThread(() -> openExternalUri(Uri.parse(url)));
         }
     }

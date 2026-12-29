@@ -188,18 +188,18 @@
       <div>
         <div class="pill" id="hero-pill">
           <span class="pill-dot" aria-hidden="true"></span>
-          <span id="hero-pill-text">Latest Release · v1.3.0 · Verified APK</span>
+          <span id="hero-pill-text">Latest Release · v1.4.0 · Verified APK</span>
         </div>
         <h1>Plan days in one sentence. On Android or the web.</h1>
         <p class="lead">Natural-language task capture, background Android reminders, hydration in liters, workouts in kg and km, habits, focus timer, and PIN + biometric security — stored privately on your device.</p>
         <div class="hero-ctas">
-          <a class="btn accent" id="hero-dl-btn" href="downloads/Ambitious-Planner-2027.apk" download>Download Android APK (v1.3.0)</a>
+          <a class="btn accent" id="hero-dl-btn" href="downloads/Ambitious-Planner-2027.apk" download>Download Android APK (v1.4.0)</a>
           <a class="btn solid" href="app.html">Open Web Sign In</a>
         </div>
         <div class="hero-facts" id="hero-facts">
           <span>Android 8.0+ APK (~1.8 MB)</span>
           <span>AES-256 local encryption</span>
-          <span>Auto in-app APK updater</span>
+          <span>Zero install permissions</span>
         </div>
       </div>
 
@@ -209,7 +209,7 @@
             <p class="preview-date">Tuesday, December 29</p>
             <p class="preview-hi">Good evening</p>
           </div>
-          <span class="preview-tag">v1.3.0</span>
+          <span class="preview-tag" id="preview-ver">v1.4.0</span>
         </div>
         <div class="preview-ask">
           <span>gym at 8, drank 0.5 L water</span>
@@ -243,7 +243,7 @@
       <div class="sec-head">
         <div>
           <h2>Releases &amp; Version Changes</h2>
-          <p>Android checks <code>/version.json</code> automatically and verifies the SHA-256 checksum before launching the native PackageInstaller update dialog.</p>
+          <p>Android checks <code>/version.json</code> read-only over HTTPS and opens this verified release portal in Chrome for safe, user-initiated updates.</p>
         </div>
         <a class="btn small" href="version.json">View live JSON feed</a>
       </div>
@@ -300,28 +300,37 @@
 (function () {
   /*__RELEASE_DATA_START__*/
   var FALLBACK_MANIFEST = {
-    "versionCode": 4,
-    "versionName": "1.3.0",
+    "versionCode": 5,
+    "versionName": "1.4.0",
     "releasedAt": "2026-12-29",
     "apkUrl": "/downloads/Ambitious-Planner-2027.apk",
     "pageUrl": "/#releases",
-    "sizeBytes": 1843543,
-    "sha256": "bab4c470a5d35c98575c9980c69dc705da5f043c728e09af6584ba6bb3e1b669",
+    "sizeBytes": 1839955,
+    "sha256": "a258ab4ea2655674c8c9e95a9e51cf87adc959bd9fc9964b73e63ad068c63944",
     "changelog": [
-      "Added automatic in-app update checker using Android PackageInstaller & SHA-256 verification",
-      "Added Settings > App updates with installed build info and editable HTTPS release URL",
-      "Added web release portal (/), live version manifest (/version.json), and Web Sign In (/app)"
+      "Removed REQUEST_INSTALL_PACKAGES, USE_EXACT_ALARM, WAKE_LOCK, and in-app APK installer code for maximum Play Protect & Android OS safety",
+      "Update prompt now opens the verified HTTPS release portal safely in Chrome instead of downloading binaries inside the app",
+      "Hardened WebView SafeBrowsing, disabled mixed content, added APK Signature Scheme v3, and declared appCategory productivity"
     ],
     "releases": [
+      {
+        "versionCode": 5,
+        "versionName": "1.4.0",
+        "releasedAt": "2026-12-29",
+        "apkUrl": "/downloads/Ambitious-Planner-2027.apk",
+        "changes": [
+          "Removed REQUEST_INSTALL_PACKAGES, USE_EXACT_ALARM, WAKE_LOCK, and in-app APK installer code for maximum Play Protect & Android OS safety",
+          "Update prompt now opens the verified HTTPS release portal safely in Chrome instead of downloading binaries inside the app",
+          "Hardened WebView SafeBrowsing, disabled mixed content, added APK Signature Scheme v3, and declared appCategory productivity"
+        ]
+      },
       {
         "versionCode": 4,
         "versionName": "1.3.0",
         "releasedAt": "2026-12-29",
-        "apkUrl": "/downloads/Ambitious-Planner-2027.apk",
         "changes": [
-          "Added automatic in-app update checker using Android PackageInstaller & SHA-256 verification",
-          "Added Settings > App updates with installed build info and editable HTTPS release URL",
-          "Added web release portal (/), live version manifest (/version.json), and Web Sign In (/app)"
+          "Added read-only HTTPS update feed checker (/version.json) and Settings > App updates card",
+          "Added web release portal (/), live version manifest (/version.json), Web Sign In (/app), and Ark Night Ridge brand icon"
         ]
       },
       {
@@ -374,9 +383,11 @@
     var apkHref = normalizeApkUrl(m.apkUrl);
     var sizeTxt = fmtSize(m.sizeBytes);
     var pillText = document.getElementById('hero-pill-text');
+    var prevVer = document.getElementById('preview-ver');
     var dlBtn = document.getElementById('hero-dl-btn');
     var navApk = document.getElementById('nav-apk-link');
     if (pillText) pillText.textContent = 'Latest Release · v' + m.versionName + ' · ' + sizeTxt + ' APK';
+    if (prevVer) prevVer.textContent = 'v' + m.versionName;
     if (dlBtn) { dlBtn.textContent = 'Download Android APK (v' + m.versionName + ')'; dlBtn.href = apkHref; }
     if (navApk) navApk.href = apkHref;
 

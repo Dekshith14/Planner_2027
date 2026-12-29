@@ -37,14 +37,23 @@ fs.copyFileSync(apkSrc, APK_WEB);
 
 const releases = [
   {
-    versionCode: 4,
-    versionName: '1.3.0',
+    versionCode: 5,
+    versionName: '1.4.0',
     releasedAt: '2026-12-29',
     apkUrl: '/downloads/Ambitious-Planner-2027.apk',
     changes: [
-      'Added automatic in-app update checker using Android PackageInstaller & SHA-256 verification',
-      'Added Settings > App updates with installed build info and editable HTTPS release URL',
-      'Added web release portal (/), live version manifest (/version.json), and Web Sign In (/app)'
+      'Removed REQUEST_INSTALL_PACKAGES, USE_EXACT_ALARM, WAKE_LOCK, and in-app APK installer code for maximum Play Protect & Android OS safety',
+      'Update prompt now opens the verified HTTPS release portal safely in Chrome instead of downloading binaries inside the app',
+      'Hardened WebView SafeBrowsing, disabled mixed content, added APK Signature Scheme v3, and declared appCategory productivity'
+    ]
+  },
+  {
+    versionCode: 4,
+    versionName: '1.3.0',
+    releasedAt: '2026-12-29',
+    changes: [
+      'Added read-only HTTPS update feed checker (/version.json) and Settings > App updates card',
+      'Added web release portal (/), live version manifest (/version.json), Web Sign In (/app), and Ark Night Ridge brand icon'
     ]
   },
   {
