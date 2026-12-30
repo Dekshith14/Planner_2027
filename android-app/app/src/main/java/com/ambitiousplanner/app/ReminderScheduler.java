@@ -100,17 +100,55 @@ public final class ReminderScheduler {
                     PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE
                 );
                 if (pi == null) continue;
-                try {
-                    if (exact) {
-                        am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAt, pi);
-                    } else {
-                        am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAt, pi);
-                    }
-                } catch (SecurityException se) {
-                    am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAt, pi);
-                }
+                scheduleOneAlarm(ctx, am, triggerAt, pi, exact);
             }
         } catch (Exception ignored) {}
+    }
+
+    /** Schedule a one-off background test alarm using the exact AlarmManager path. */
+    public static boolean scheduleTest(Context ctx, int delaySeconds) {
+        AlarmManager am = (AlarmManager) ctx.getSystemService(Context.ALARM_SERVICE);
+        if (am == null) return false;
+        int sec = Math.max(2, Math.min(delaySeconds, 120));
+        long triggerAt = System.currentTimeMillis() + sec * 1000L;
+        PendingIntent pi = buildPendingIntent(
+            ctx,
+            990002,
+            "Background reminder active",
+            "Scheduled reminder alarms are working properly on this phone.",
+            "test",
+            "task",
+            PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE
+        );
+        if (pi == null) return false;
+        scheduleOneAlarm(ctx, am, triggerAt, pi, canScheduleExact(ctx));
+        return true;
+    }
+
+    private static void scheduleOneAlarm(
+        Context ctx, AlarmManager am, long triggerAt, PendingIntent pi, boolean exact
+    ) {
+        try {
+            if (exact) {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
+                    Intent launchIntent = new Intent(ctx, MainActivity.class);
+                    launchIntent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+                    PendingIntent showIntent = PendingIntent.getActivity(
+                        ctx,
+                        990001,
+                        launchIntent,
+                        PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE
+                    );
+                    am.setAlarmClock(new AlarmManager.AlarmClockInfo(triggerAt, showIntent), pi);
+                } else {
+                    am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAt, pi);
+                }
+            } else {
+                am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAt, pi);
+            }
+        } catch (SecurityException se) {
+            am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAt, pi);
+        }
     }
 
     private static PendingIntent buildPendingIntent(

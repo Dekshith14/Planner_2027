@@ -37,6 +37,17 @@ fs.copyFileSync(apkSrc, APK_WEB);
 
 const releases = [
   {
+    versionCode: 6,
+    versionName: '1.5.0',
+    releasedAt: '2026-12-30',
+    apkUrl: '/downloads/Ambitious-Planner-2027.apk',
+    changes: [
+      'Added Neon cloud account sync across Android APK reinstalls and Web (/app) with offline cache & legacy account migration',
+      'Fixed Android notifications: eager channel creation on startup, setAlarmClock wakeup scheduling, foreground alert posting, and guided exact-timing setup',
+      'Added Send test alert & Test 5s background alarm diagnostic buttons in Settings > Reminders, plus Cloud Sync status & one-tap sync in Settings > You'
+    ]
+  },
+  {
     versionCode: 5,
     versionName: '1.4.0',
     releasedAt: '2026-12-29',

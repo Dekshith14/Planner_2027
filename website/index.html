@@ -188,12 +188,12 @@
       <div>
         <div class="pill" id="hero-pill">
           <span class="pill-dot" aria-hidden="true"></span>
-          <span id="hero-pill-text">Latest Release · v1.4.0 · Verified APK</span>
+          <span id="hero-pill-text">Latest Release · v1.5.0 · Verified APK</span>
         </div>
         <h1>Plan days in one sentence. On Android or the web.</h1>
-        <p class="lead">Natural-language task capture, background Android reminders, hydration in liters, workouts in kg and km, habits, focus timer, and PIN + biometric security — stored privately on your device.</p>
+        <p class="lead">Natural-language task capture, reliable background Android reminders, hydration in liters, workouts in kg and km, habits, focus timer, and PIN + biometric security — synced across APK reinstalls and web.</p>
         <div class="hero-ctas">
-          <a class="btn accent" id="hero-dl-btn" href="downloads/Ambitious-Planner-2027.apk" download>Download Android APK (v1.4.0)</a>
+          <a class="btn accent" id="hero-dl-btn" href="downloads/Ambitious-Planner-2027.apk" download>Download Android APK (v1.5.0)</a>
           <a class="btn solid" href="app.html">Open Web Sign In</a>
         </div>
         <div class="hero-facts" id="hero-facts">
@@ -209,7 +209,7 @@
             <p class="preview-date">Tuesday, December 29</p>
             <p class="preview-hi">Good evening</p>
           </div>
-          <span class="preview-tag" id="preview-ver">v1.4.0</span>
+          <span class="preview-tag" id="preview-ver">v1.5.0</span>
         </div>
         <div class="preview-ask">
           <span>gym at 8, drank 0.5 L water</span>
@@ -257,8 +257,8 @@
     <div class="wrap">
       <div class="sec-head">
         <div>
-          <h2>Mobile &amp; Web Data Guide</h2>
-          <p>Every account stays 100% local on the device where you created it — mobile and web do not share a cloud database.</p>
+          <h2>Mobile &amp; Web Cloud Sync</h2>
+          <p>Sign in with the same username and password on Android and Web — your account survives APK uninstalls and syncs automatically.</p>
         </div>
         <a class="btn small solid" href="app.html">Go to Web Sign In</a>
       </div>
@@ -266,18 +266,18 @@
       <div class="guide-grid">
         <article class="glass guide-card">
           <div class="guide-num">1</div>
-          <h3>Local-first privacy</h3>
-          <p>On Android, accounts and plans are stored encrypted via Android KeyStore AES-256 and mirrored synchronously to native SharedPreferences. On Web, data stays inside your browser.</p>
+          <h3>Reinstall &amp; cross-device sync</h3>
+          <p>Accounts, tasks, goals, habits, workouts, water, and journal entries sync securely to your Neon cloud profile and restore cleanly after reinstalling or signing in on the web.</p>
         </article>
         <article class="glass guide-card">
           <div class="guide-num">2</div>
-          <h3>In-place APK updates</h3>
-          <p>Installing a newer APK (via the in-app prompt or downloading here) keeps your existing accounts, tasks, and PIN lock intact — never uninstall the old version first.</p>
+          <h3>Offline-ready &amp; hardware encrypted</h3>
+          <p>On Android, offline copies are encrypted with Android KeyStore AES-256 and work seamlessly without internet; edits sync automatically when you come back online.</p>
         </article>
         <article class="glass guide-card">
           <div class="guide-num">3</div>
-          <h3>Move data via backup</h3>
-          <p>To bring your phone data into the Web Planner (or move between phones), export an <strong>Encrypted backup (.json)</strong> in Settings and tap <strong>Restore from backup</strong> on sign-in.</p>
+          <h3>Portable backups anytime</h3>
+          <p>You stay in full control: export an <strong>Encrypted backup (.json)</strong> or <strong>.ics calendar</strong> file anytime in Settings, or restore directly on the welcome screen.</p>
         </article>
       </div>
     </div>
@@ -286,7 +286,7 @@
 
 <footer>
   <div class="wrap foot-row">
-    <span>Ambitious Planner 2027 · Offline-first Android &amp; Web Planner</span>
+    <span>Ambitious Planner 2027 · Cloud-synced Android &amp; Web Planner</span>
     <div class="foot-links">
       <a href="#releases">Releases</a>
       <a href="downloads/Ambitious-Planner-2027.apk" download>Download APK</a>
@@ -300,19 +300,30 @@
 (function () {
   /*__RELEASE_DATA_START__*/
   var FALLBACK_MANIFEST = {
-    "versionCode": 5,
-    "versionName": "1.4.0",
-    "releasedAt": "2026-12-29",
+    "versionCode": 6,
+    "versionName": "1.5.0",
+    "releasedAt": "2026-12-30",
     "apkUrl": "/downloads/Ambitious-Planner-2027.apk",
     "pageUrl": "/#releases",
-    "sizeBytes": 1839955,
-    "sha256": "068300a30e5fcf22184e950899bd9a700af7007fb353c9d1712510cbb8e4ad5f",
+    "sizeBytes": 1845143,
+    "sha256": "6bee502fdcb4e59fa9a9402a3d6dcbfbe5774c5c5784ef732afeae6080429ffc",
     "changelog": [
-      "Removed REQUEST_INSTALL_PACKAGES, USE_EXACT_ALARM, WAKE_LOCK, and in-app APK installer code for maximum Play Protect & Android OS safety",
-      "Update prompt now opens the verified HTTPS release portal safely in Chrome instead of downloading binaries inside the app",
-      "Hardened WebView SafeBrowsing, disabled mixed content, added APK Signature Scheme v3, and declared appCategory productivity"
+      "Added Neon cloud account sync across Android APK reinstalls and Web (/app) with offline cache & legacy account migration",
+      "Fixed Android notifications: eager channel creation on startup, setAlarmClock wakeup scheduling, foreground alert posting, and guided exact-timing setup",
+      "Added Send test alert & Test 5s background alarm diagnostic buttons in Settings > Reminders, plus Cloud Sync status & one-tap sync in Settings > You"
     ],
     "releases": [
+      {
+        "versionCode": 6,
+        "versionName": "1.5.0",
+        "releasedAt": "2026-12-30",
+        "apkUrl": "/downloads/Ambitious-Planner-2027.apk",
+        "changes": [
+          "Added Neon cloud account sync across Android APK reinstalls and Web (/app) with offline cache & legacy account migration",
+          "Fixed Android notifications: eager channel creation on startup, setAlarmClock wakeup scheduling, foreground alert posting, and guided exact-timing setup",
+          "Added Send test alert & Test 5s background alarm diagnostic buttons in Settings > Reminders, plus Cloud Sync status & one-tap sync in Settings > You"
+        ]
+      },
       {
         "versionCode": 5,
         "versionName": "1.4.0",

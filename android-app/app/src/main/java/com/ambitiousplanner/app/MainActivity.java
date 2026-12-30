@@ -64,6 +64,7 @@ public class MainActivity extends Activity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         activeRef = new WeakReference<>(this);
+        ReminderReceiver.ensureChannels(this);
 
         getWindow().setStatusBarColor(Color.parseColor("#05070B"));
         getWindow().setNavigationBarColor(Color.parseColor("#05070B"));
@@ -239,6 +240,7 @@ public class MainActivity extends Activity {
     protected void onResume() {
         super.onResume();
         activeRef = new WeakReference<>(this);
+        ReminderReceiver.ensureChannels(this);
         if (webView != null) {
             webView.onResume();
             if (pageLoaded) {
@@ -309,7 +311,12 @@ public class MainActivity extends Activity {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults);
         if (requestCode == REQ_NOTIF_PERM) {
             boolean granted = grantResults.length > 0 && grantResults[0] == PackageManager.PERMISSION_GRANTED;
-            notifyPermissionResult(granted && areNotificationsEnabled());
+            boolean ok = granted && areNotificationsEnabled();
+            if (ok) {
+                ReminderReceiver.ensureChannels(this);
+                ReminderScheduler.rescheduleFromPrefs(this);
+            }
+            notifyPermissionResult(ok);
         }
     }
 
@@ -423,8 +430,26 @@ public class MainActivity extends Activity {
         }
 
         @JavascriptInterface
+        public void openAppInfoSettings() {
+            runOnUiThread(() -> {
+                try {
+                    Intent intent = new Intent(
+                        Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                        Uri.parse("package:" + getPackageName())
+                    );
+                    startActivity(intent);
+                } catch (Exception ignored) {}
+            });
+        }
+
+        @JavascriptInterface
         public void syncReminders(String jsonArray) {
             ReminderScheduler.saveAndSchedule(MainActivity.this, jsonArray);
+        }
+
+        @JavascriptInterface
+        public boolean scheduleTestReminder(int delaySeconds) {
+            return ReminderScheduler.scheduleTest(MainActivity.this, delaySeconds);
         }
 
         @JavascriptInterface

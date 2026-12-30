@@ -9,7 +9,9 @@ import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
+import android.media.AudioAttributes;
 import android.os.Build;
+import android.provider.Settings;
 
 public class ReminderReceiver extends BroadcastReceiver {
     public static final String EXTRA_ID = "id";
@@ -42,7 +44,7 @@ public class ReminderReceiver extends BroadcastReceiver {
         NotificationManager nm = (NotificationManager) ctx.getSystemService(Context.NOTIFICATION_SERVICE);
         if (nm == null) return;
 
-        ensureChannels(nm);
+        ensureChannels(ctx);
         boolean isFocus = "focus".equals(kind);
         String channelId = isFocus ? CHANNEL_FOCUS : CHANNEL_TASKS;
 
@@ -71,27 +73,37 @@ public class ReminderReceiver extends BroadcastReceiver {
         nm.notify(id, b.build());
     }
 
-    private static void ensureChannels(NotificationManager nm) {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return;
-        if (nm.getNotificationChannel(CHANNEL_TASKS) == null) {
-            NotificationChannel tasks = new NotificationChannel(
-                CHANNEL_TASKS,
-                "Task & Event Reminders",
-                NotificationManager.IMPORTANCE_HIGH
-            );
-            tasks.setDescription("Scheduled reminders when a planned task or event time arrives");
-            tasks.enableVibration(true);
-            nm.createNotificationChannel(tasks);
-        }
-        if (nm.getNotificationChannel(CHANNEL_FOCUS) == null) {
-            NotificationChannel focus = new NotificationChannel(
-                CHANNEL_FOCUS,
-                "Focus Timer",
-                NotificationManager.IMPORTANCE_HIGH
-            );
-            focus.setDescription("Alerts when a focus session finishes");
-            focus.enableVibration(true);
-            nm.createNotificationChannel(focus);
-        }
+    public static void ensureChannels(Context ctx) {
+        NotificationManager nm = (NotificationManager) ctx.getSystemService(Context.NOTIFICATION_SERVICE);
+        if (nm == null || Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return;
+        createChannel(
+            nm,
+            CHANNEL_TASKS,
+            "Task & Event Reminders",
+            "Scheduled reminders when a planned task or event time arrives"
+        );
+        createChannel(
+            nm,
+            CHANNEL_FOCUS,
+            "Focus Timer",
+            "Alerts when a focus session finishes"
+        );
+    }
+
+    private static void createChannel(NotificationManager nm, String id, String name, String desc) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O || nm.getNotificationChannel(id) != null) return;
+        NotificationChannel ch = new NotificationChannel(id, name, NotificationManager.IMPORTANCE_HIGH);
+        ch.setDescription(desc);
+        ch.enableVibration(true);
+        ch.setShowBadge(true);
+        ch.setLockscreenVisibility(Notification.VISIBILITY_PUBLIC);
+        ch.setSound(
+            Settings.System.DEFAULT_NOTIFICATION_URI,
+            new AudioAttributes.Builder()
+                .setUsage(AudioAttributes.USAGE_NOTIFICATION_EVENT)
+                .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                .build()
+        );
+        nm.createNotificationChannel(ch);
     }
 }

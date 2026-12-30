@@ -1,17 +1,28 @@
 {
-  "versionCode": 5,
-  "versionName": "1.4.0",
-  "releasedAt": "2026-12-29",
+  "versionCode": 6,
+  "versionName": "1.5.0",
+  "releasedAt": "2026-12-30",
   "apkUrl": "/downloads/Ambitious-Planner-2027.apk",
   "pageUrl": "/#releases",
-  "sizeBytes": 1839955,
-  "sha256": "068300a30e5fcf22184e950899bd9a700af7007fb353c9d1712510cbb8e4ad5f",
+  "sizeBytes": 1845143,
+  "sha256": "6bee502fdcb4e59fa9a9402a3d6dcbfbe5774c5c5784ef732afeae6080429ffc",
   "changelog": [
-    "Removed REQUEST_INSTALL_PACKAGES, USE_EXACT_ALARM, WAKE_LOCK, and in-app APK installer code for maximum Play Protect & Android OS safety",
-    "Update prompt now opens the verified HTTPS release portal safely in Chrome instead of downloading binaries inside the app",
-    "Hardened WebView SafeBrowsing, disabled mixed content, added APK Signature Scheme v3, and declared appCategory productivity"
+    "Added Neon cloud account sync across Android APK reinstalls and Web (/app) with offline cache & legacy account migration",
+    "Fixed Android notifications: eager channel creation on startup, setAlarmClock wakeup scheduling, foreground alert posting, and guided exact-timing setup",
+    "Added Send test alert & Test 5s background alarm diagnostic buttons in Settings > Reminders, plus Cloud Sync status & one-tap sync in Settings > You"
   ],
   "releases": [
+    {
+      "versionCode": 6,
+      "versionName": "1.5.0",
+      "releasedAt": "2026-12-30",
+      "apkUrl": "/downloads/Ambitious-Planner-2027.apk",
+      "changes": [
+        "Added Neon cloud account sync across Android APK reinstalls and Web (/app) with offline cache & legacy account migration",
+        "Fixed Android notifications: eager channel creation on startup, setAlarmClock wakeup scheduling, foreground alert posting, and guided exact-timing setup",
+        "Added Send test alert & Test 5s background alarm diagnostic buttons in Settings > Reminders, plus Cloud Sync status & one-tap sync in Settings > You"
+      ]
+    },
     {
       "versionCode": 5,
       "versionName": "1.4.0",

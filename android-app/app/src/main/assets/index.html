@@ -3221,12 +3221,13 @@ a.btn.solid { color: var(--ink); }
 
 </script>
 <script>
-/* Local on-device accounts + PIN/Biometric App Lock + hardware AES encryption helpers. */
+/* Cloud-synced accounts + PIN/Biometric App Lock + hardware AES encryption helpers. */
 (function () {
   'use strict';
   var WP = window.WP = window.WP || {};
   var REG_KEY = 'ambitiousPlanner.v2.accounts';
   var LEGACY_KEY = 'ambitiousPlanner.v2';
+  var CLOUD_URL = 'https://br-dry-frog-bsy4lofe-sync.compute.c-7.ap-southeast-1.aws.neon.tech';
 
   function kvSet(k, v) {
     if (k && v != null && window.AndroidBridge && window.AndroidBridge.kvSet) {
@@ -3237,6 +3238,82 @@ a.btn.solid { color: var(--ink); }
     if (k && window.AndroidBridge && window.AndroidBridge.kvRemove) {
       try { window.AndroidBridge.kvRemove(String(k)); } catch (e) { }
     }
+  }
+  function cloudReq(method, path, body, token) {
+    if (typeof fetch !== 'function') {
+      var noFetch = new Error('Offline or fetch unavailable.');
+      noFetch.isNetwork = true;
+      return Promise.reject(noFetch);
+    }
+    var ctrl = typeof AbortController === 'function' ? new AbortController() : null;
+    var timer = ctrl ? setTimeout(function () { try { ctrl.abort(); } catch (e) { } }, 12000) : null;
+    var headers = {};
+    if (body !== undefined) headers['Content-Type'] = 'application/json';
+    if (token) headers['Authorization'] = 'Bearer ' + token;
+    return fetch(CLOUD_URL + path, {
+      method: method,
+      headers: headers,
+      body: body !== undefined ? JSON.stringify(body) : undefined,
+      signal: ctrl ? ctrl.signal : undefined
+    }).then(function (res) {
+      if (timer) clearTimeout(timer);
+      return res.text().then(function (txt) {
+        var data = {};
+        try { data = txt ? JSON.parse(txt) : {}; } catch (e) { data = {}; }
+        if (!res.ok) {
+          var err = new Error((data && data.error) || ('Cloud error (' + res.status + ')'));
+          err.status = res.status;
+          err.code = data && data.code;
+          throw err;
+        }
+        return data;
+      });
+    }, function (e) {
+      if (timer) clearTimeout(timer);
+      if (e && e.status) throw e;
+      var net = new Error('Cannot reach cloud sync right now. Check your internet connection.');
+      net.isNetwork = true;
+      throw net;
+    });
+  }
+  function decodeRawVal(raw) {
+    if (typeof raw === 'string' && raw.indexOf('ENC1:') === 0 && window.AndroidBridge && window.AndroidBridge.decryptData) {
+      try { return window.AndroidBridge.decryptData(raw); } catch (e) { return ''; }
+    }
+    return raw;
+  }
+  function encodeRawVal(str) {
+    if (window.AndroidBridge && window.AndroidBridge.encryptData) {
+      try { var enc = window.AndroidBridge.encryptData(str); if (enc) return enc; } catch (e) { }
+    }
+    return str;
+  }
+  function readLocalStateObj(id) {
+    try {
+      var raw = localStorage.getItem('ambitiousPlanner.v2.u.' + id);
+      if (!raw) return null;
+      var parsed = JSON.parse(decodeRawVal(raw));
+      return parsed && typeof parsed === 'object' ? parsed : null;
+    } catch (e) { return null; }
+  }
+  function readLocalTs(id) {
+    try { return +localStorage.getItem('ambitiousPlanner.v2.u.' + id + '.ts') || 0; } catch (e) { return 0; }
+  }
+  function writeLocalStateObj(id, stateObj, ts) {
+    try {
+      var uk = 'ambitiousPlanner.v2.u.' + id;
+      var norm = (WP.store && WP.store.normalize) ? WP.store.normalize(stateObj || {}) : (stateObj || {});
+      if (norm && norm.profile && !norm.profile.setup && ((norm.items && norm.items.length) || norm.profile.name)) norm.profile.setup = true;
+      var enc = encodeRawVal(JSON.stringify(norm));
+      var rKey = uk + '.rev', tsKey = uk + '.ts';
+      var nextRev = String((+localStorage.getItem(rKey) || 0) + 1);
+      var stamp = String(ts || Date.now());
+      localStorage.setItem(uk, enc);
+      localStorage.setItem(rKey, nextRev);
+      localStorage.setItem(tsKey, stamp);
+      kvSet(uk, enc); kvSet(rKey, nextRev); kvSet(tsKey, stamp);
+      return true;
+    } catch (e) { return false; }
   }
   /* Synchronously restore localStorage from Android SharedPreferences mirror if WebView dropped storage */
   function hydrateFromNative() {
@@ -3260,7 +3337,7 @@ a.btn.solid { color: var(--ink); }
             parsed.accounts.forEach(function (a) {
               if (!a || !a.id) return;
               var uk = 'ambitiousPlanner.v2.u.' + a.id;
-              ['', '.rev'].forEach(function (sfx) {
+              ['', '.rev', '.ts'].forEach(function (sfx) {
                 var val = localStorage.getItem(uk + sfx);
                 if (val != null && (!dump || !dump[uk + sfx])) kvSet(uk + sfx, val);
               });
@@ -3432,7 +3509,7 @@ a.btn.solid { color: var(--ink); }
     };
   }
   function publicAcc(a) {
-    return a ? { id: a.id, username: a.username, displayUsername: a.displayUsername || a.username, name: a.name || '', createdAt: a.createdAt || 0, sec: cleanSec(a.sec) } : null;
+    return a ? { id: a.id, username: a.username, displayUsername: a.displayUsername || a.username, name: a.name || '', createdAt: a.createdAt || 0, cloudSynced: !!(a.cloudToken), pendingCloud: !!a.pendingCloud, sec: cleanSec(a.sec) } : null;
   }
 
   WP.auth = {
@@ -3442,6 +3519,25 @@ a.btn.solid { color: var(--ink); }
       if (!r.currentId) return null;
       return publicAcc(findAcc(r, r.currentId));
     },
+    getCloudToken: function () {
+      var r = readReg(), acc = r.currentId ? findAcc(r, r.currentId) : null;
+      return (acc && acc.cloudToken) || '';
+    },
+    setCloudSynced: function (ts) {
+      var r = readReg(), acc = r.currentId ? findAcc(r, r.currentId) : null;
+      if (!acc) return;
+      acc.cloudSyncedAt = ts || Date.now();
+      acc.pendingCloud = false;
+      writeReg(r);
+    },
+    clearCloudToken: function () {
+      var r = readReg(), acc = r.currentId ? findAcc(r, r.currentId) : null;
+      if (!acc) return;
+      delete acc.cloudToken;
+      acc.pendingCloud = true;
+      writeReg(r);
+    },
+    cloudReq: cloudReq,
     hasLegacyData: function () {
       try {
         var r = readReg();
@@ -3463,37 +3559,194 @@ a.btn.solid { color: var(--ink); }
       }
       if (password.length < 4) return Promise.reject(new Error('Password must be at least 4 characters.'));
       var reg = readReg();
-      if (findAcc(reg, username)) return Promise.reject(new Error('That username is already taken.'));
-      var salt = randHex(16);
-      return hashSecret(password, salt).then(function (res) {
-        var acc = { id: uid(), username: username, displayUsername: rawUser.slice(0, 32), name: name, salt: salt, hash: res.hash, iter: res.iter, alg: res.alg, createdAt: Date.now(), sec: { lock: false, bio: true, autoLock: 60, secureScreen: false } };
-        reg.accounts.push(acc);
-        reg.currentId = acc.id;
-        if (!writeReg(reg)) throw new Error('Device storage is full or blocked.');
-        if (opts.importLegacy) {
-          try {
-            var leg = localStorage.getItem(LEGACY_KEY);
-            if (leg) {
-              localStorage.setItem('ambitiousPlanner.v2.u.' + acc.id, leg);
-              localStorage.setItem('ambitiousPlanner.v2.u.' + acc.id + '.rev', '1');
-              kvSet('ambitiousPlanner.v2.u.' + acc.id, leg);
-              kvSet('ambitiousPlanner.v2.u.' + acc.id + '.rev', '1');
-            }
-          } catch (e) { }
-        }
-        return publicAcc(acc);
+      var existingLocal = findAcc(reg, username);
+      var initialState = null, legRaw = null;
+      if (opts.importLegacy) {
+        try {
+          legRaw = localStorage.getItem(LEGACY_KEY);
+          if (legRaw) initialState = JSON.parse(legRaw);
+        } catch (e) { initialState = null; }
+      }
+      var candidateId = existingLocal ? existingLocal.id : uid();
+      var nowTs = Date.now();
+      return cloudReq('POST', '/signup', {
+        username: rawUser.slice(0, 32),
+        name: name,
+        password: password,
+        clientAccountId: candidateId,
+        initialState: initialState || {},
+        updatedAt: initialState ? nowTs : 0
+      }).then(function (cloudRes) {
+        var salt = randHex(16);
+        return hashSecret(password, salt).then(function (res) {
+          var freshReg = readReg();
+          var cloudAcc = cloudRes.account || {};
+          var finalId = cloudAcc.id || candidateId;
+          freshReg.accounts = freshReg.accounts.filter(function (a) { return a.id !== finalId && a.username !== username; });
+          var acc = {
+            id: finalId,
+            username: username,
+            displayUsername: cloudAcc.username || rawUser.slice(0, 32),
+            name: cloudAcc.name || name,
+            salt: salt,
+            hash: res.hash,
+            iter: res.iter,
+            alg: res.alg,
+            createdAt: cloudAcc.createdAt || nowTs,
+            cloudToken: cloudRes.token,
+            cloudSyncedAt: cloudRes.updatedAt || nowTs,
+            pendingCloud: false,
+            sec: (existingLocal && existingLocal.sec) || { lock: false, bio: true, autoLock: 60, secureScreen: false }
+          };
+          freshReg.accounts.push(acc);
+          freshReg.currentId = acc.id;
+          if (!writeReg(freshReg)) throw new Error('Device storage is full or blocked.');
+          if (initialState) writeLocalStateObj(acc.id, initialState, cloudRes.updatedAt || nowTs);
+          return publicAcc(acc);
+        });
+      }, function (err) {
+        if (!err || !err.isNetwork) throw err;
+        if (existingLocal) return Promise.reject(new Error('That username is already on this device. Switch to Sign in.'));
+        var salt = randHex(16);
+        return hashSecret(password, salt).then(function (res) {
+          var acc = {
+            id: candidateId,
+            username: username,
+            displayUsername: rawUser.slice(0, 32),
+            name: name,
+            salt: salt,
+            hash: res.hash,
+            iter: res.iter,
+            alg: res.alg,
+            createdAt: nowTs,
+            pendingCloud: true,
+            sec: { lock: false, bio: true, autoLock: 60, secureScreen: false }
+          };
+          reg.accounts.push(acc);
+          reg.currentId = acc.id;
+          if (!writeReg(reg)) throw new Error('Device storage is full or blocked.');
+          if (initialState) writeLocalStateObj(acc.id, initialState, nowTs);
+          return publicAcc(acc);
+        });
       });
     },
     signIn: function (username, password) {
-      var u = normUser(username), p = String(password || '');
+      var u = normUser(username), rawDisp = String(username || '').trim(), p = String(password || '');
       if (!u || !p) return Promise.reject(new Error('Enter your username and password.'));
-      var reg = readReg(), acc = findAcc(reg, u);
-      if (!acc) return Promise.reject(new Error('No account found with that username.'));
+      var reg = readReg(), localAcc = findAcc(reg, u);
+      function upsertSignedInAcc(cloudRes) {
+        var cAcc = cloudRes.account || {};
+        var targetId = cAcc.id || (localAcc ? localAcc.id : uid());
+        var salt = randHex(16);
+        return hashSecret(p, salt).then(function (res) {
+          var freshReg = readReg();
+          var prev = findAcc(freshReg, targetId) || findAcc(freshReg, u);
+          var preservedSec = (prev && prev.sec) || { lock: false, bio: true, autoLock: 60, secureScreen: false };
+          freshReg.accounts = freshReg.accounts.filter(function (a) { return a.id !== targetId && a.username !== u; });
+          var merged = {
+            id: targetId,
+            username: u,
+            displayUsername: cAcc.username || rawDisp.slice(0, 32) || u,
+            name: cAcc.name || (prev && prev.name) || u,
+            salt: salt,
+            hash: res.hash,
+            iter: res.iter,
+            alg: res.alg,
+            createdAt: cAcc.createdAt || (prev && prev.createdAt) || Date.now(),
+            cloudToken: cloudRes.token,
+            cloudSyncedAt: cloudRes.updatedAt || Date.now(),
+            pendingCloud: false,
+            sec: preservedSec
+          };
+          freshReg.accounts.push(merged);
+          freshReg.currentId = merged.id;
+          writeReg(freshReg);
+          var localTs = readLocalTs(merged.id);
+          var cloudTs = Number(cloudRes.updatedAt) || 0;
+          var hasCloudData = cloudRes.state && typeof cloudRes.state === 'object' && Object.keys(cloudRes.state).length > 0;
+          if (hasCloudData && (cloudTs >= localTs || localTs === 0)) {
+            writeLocalStateObj(merged.id, cloudRes.state, cloudTs || Date.now());
+          } else if (prev && prev.id !== merged.id) {
+            var oldState = readLocalStateObj(prev.id);
+            if (oldState) writeLocalStateObj(merged.id, oldState, readLocalTs(prev.id) || Date.now());
+          }
+          return publicAcc(merged);
+        });
+      }
+      return cloudReq('POST', '/signin', { username: u, password: p }).then(upsertSignedInAcc, function (err) {
+        if (err && err.status === 401) throw new Error('Wrong password.');
+        if (err && err.status === 404 && localAcc) {
+          return hashSecret(p, localAcc.salt, localAcc.iter, localAcc.alg).then(function (res) {
+            if (res.hash !== localAcc.hash) throw new Error('Wrong password.');
+            var localState = readLocalStateObj(localAcc.id) || {};
+            var localTs = readLocalTs(localAcc.id) || localAcc.createdAt || Date.now();
+            return cloudReq('POST', '/ensure', {
+              username: localAcc.displayUsername || localAcc.username,
+              name: localAcc.name || localAcc.username,
+              password: p,
+              clientAccountId: localAcc.id,
+              initialState: localState,
+              updatedAt: localTs
+            }).then(upsertSignedInAcc, function () {
+              reg.currentId = localAcc.id;
+              writeReg(reg);
+              return publicAcc(localAcc);
+            });
+          });
+        }
+        if (err && err.status === 404) {
+          throw new Error('No account found with that username. Create an account or restore from backup.');
+        }
+        if (err && err.isNetwork) {
+          if (!localAcc) {
+            throw new Error('Offline and no cached account on this device. Connect to internet to sign in.');
+          }
+          return hashSecret(p, localAcc.salt, localAcc.iter, localAcc.alg).then(function (res) {
+            if (res.hash !== localAcc.hash) throw new Error('Wrong password.');
+            reg.currentId = localAcc.id;
+            writeReg(reg);
+            return publicAcc(localAcc);
+          });
+        }
+        throw err;
+      });
+    },
+    linkCloud: function (password) {
+      var reg = readReg(), acc = reg.currentId ? findAcc(reg, reg.currentId) : null;
+      if (!acc) return Promise.reject(new Error('Not signed in.'));
+      var p = String(password || '');
+      if (p.length < 4) return Promise.reject(new Error('Enter your account password (min 4 chars).'));
       return hashSecret(p, acc.salt, acc.iter, acc.alg).then(function (res) {
-        if (res.hash !== acc.hash) throw new Error('Incorrect password.');
-        reg.currentId = acc.id;
-        writeReg(reg);
-        return publicAcc(acc);
+        if (res.hash !== acc.hash) throw new Error('Password does not match this account.');
+        var localState = (WP.store && WP.store.get) ? WP.store.get() : (readLocalStateObj(acc.id) || {});
+        var localTs = readLocalTs(acc.id) || Date.now();
+        return cloudReq('POST', '/ensure', {
+          username: acc.displayUsername || acc.username,
+          name: acc.name || acc.username,
+          password: p,
+          clientAccountId: acc.id,
+          initialState: localState,
+          updatedAt: localTs
+        }).then(function (cloudRes) {
+          var freshReg = readReg(), cur = findAcc(freshReg, acc.id);
+          if (!cur) throw new Error('Account missing.');
+          var cAcc = cloudRes.account || {};
+          var finalId = cAcc.id || cur.id;
+          cur.cloudToken = cloudRes.token;
+          cur.cloudSyncedAt = cloudRes.updatedAt || localTs;
+          cur.pendingCloud = false;
+          if (finalId !== cur.id) {
+            var oldId = cur.id;
+            cur.id = finalId;
+            freshReg.currentId = finalId;
+            writeLocalStateObj(finalId, localState, localTs);
+          }
+          writeReg(freshReg);
+          if (cloudRes.updatedAt > localTs && cloudRes.state && WP.store && WP.store.applyCloudState) {
+            WP.store.applyCloudState(cloudRes.state, cloudRes.updatedAt);
+          }
+          return publicAcc(cur);
+        });
       });
     },
     verifyCurrentPassword: function (password) {
@@ -3504,7 +3757,10 @@ a.btn.solid { color: var(--ink); }
       });
     },
     signOut: function () {
-      var reg = readReg();
+      var reg = readReg(), acc = reg.currentId ? findAcc(reg, reg.currentId) : null;
+      if (acc && acc.cloudToken) {
+        cloudReq('POST', '/signout', {}, acc.cloudToken).catch(function () { });
+      }
       reg.currentId = null;
       writeReg(reg);
     },
@@ -3555,21 +3811,32 @@ a.btn.solid { color: var(--ink); }
       if (String(newPass || '').length < 4) return Promise.reject(new Error('New password must be at least 4 characters.'));
       return hashSecret(String(oldPass || ''), acc.salt, acc.iter, acc.alg).then(function (res) {
         if (res.hash !== acc.hash) throw new Error('Current password is incorrect.');
-        var salt = randHex(16);
-        return hashSecret(String(newPass || ''), salt).then(function (next) {
-          acc.salt = salt; acc.hash = next.hash; acc.iter = next.iter; acc.alg = next.alg;
-          writeReg(reg);
-          return true;
+        var remoteStep = acc.cloudToken
+          ? cloudReq('POST', '/change-password', { oldPassword: String(oldPass || ''), newPassword: String(newPass || '') }, acc.cloudToken)
+          : Promise.resolve(true);
+        return remoteStep.then(function () {
+          var salt = randHex(16);
+          return hashSecret(String(newPass || ''), salt).then(function (next) {
+            var fresh = readReg(), target = findAcc(fresh, acc.id);
+            if (!target) throw new Error('Account missing.');
+            target.salt = salt; target.hash = next.hash; target.iter = next.iter; target.alg = next.alg;
+            writeReg(fresh);
+            return true;
+          });
         });
       });
     },
     deleteCurrent: function () {
       var reg = readReg(), id = reg.currentId;
       if (!id) return;
+      var acc = findAcc(reg, id);
+      if (acc && acc.cloudToken) {
+        cloudReq('DELETE', '/account', undefined, acc.cloudToken).catch(function () { });
+      }
       reg.accounts = reg.accounts.filter(function (a) { return a.id !== id; });
       reg.currentId = null;
       writeReg(reg);
-      ['', '.rev', '.damaged', '.reminded'].forEach(function (sfx) {
+      ['', '.rev', '.ts', '.damaged', '.reminded'].forEach(function (sfx) {
         var uk = 'ambitiousPlanner.v2.u.' + id + sfx;
         try { localStorage.removeItem(uk); } catch (e) { }
         kvRemove(uk);
@@ -3581,14 +3848,13 @@ a.btn.solid { color: var(--ink); }
   };
 })();
 
-/* Everything the planner remembers lives here, saved on this device only per signed-in account.
-   Hardware-encrypted via AndroidKeyStore when running inside the Android APK. */
+/* Everything the planner remembers lives here, cached encrypted per signed-in account and synced with Neon cloud. */
 (function () {
   'use strict';
   var WP = window.WP = window.WP || {};
   var D = WP.dates;
   var VERSION = 1;
-  var accountId = null, KEY = '', REV = '', BAD = '';
+  var accountId = null, KEY = '', REV = '', TS = '', BAD = '';
   var state = null, rev = 0, listeners = [];
   var status = { saving: true, problem: null, recovered: false };
   function setKeys(id) {
@@ -3596,9 +3862,10 @@ a.btn.solid { color: var(--ink); }
     if (accountId) {
       KEY = 'ambitiousPlanner.v2.u.' + accountId;
       REV = KEY + '.rev';
+      TS = KEY + '.ts';
       BAD = KEY + '.damaged';
     } else {
-      KEY = ''; REV = ''; BAD = '';
+      KEY = ''; REV = ''; TS = ''; BAD = '';
     }
   }
   setKeys(WP.auth && WP.auth.current() && WP.auth.current().id);
@@ -3745,20 +4012,30 @@ a.btn.solid { color: var(--ink); }
       state = state || blank();
     }
   }
-  function write() {
+  function readTs() {
+    if (!TS) return 0;
+    try { return +localStorage.getItem(TS) || 0; } catch (e) { return 0; }
+  }
+  function write(writeOpts) {
     if (!status.saving || !KEY) return false;
     try {
       var enc = encodeForStorage(state);
+      var stamp = String((writeOpts && writeOpts.ts) || Date.now());
       localStorage.setItem(KEY, enc);
       rev = (+localStorage.getItem(REV) || 0) + 1;
       localStorage.setItem(REV, String(rev));
+      localStorage.setItem(TS, stamp);
       if (window.AndroidBridge && window.AndroidBridge.kvSet) {
         try {
           window.AndroidBridge.kvSet(KEY, enc);
           window.AndroidBridge.kvSet(REV, String(rev));
+          window.AndroidBridge.kvSet(TS, stamp);
         } catch (e) { }
       }
       if (status.problem) { status.problem = null; emit('status'); }
+      if ((!writeOpts || !writeOpts.fromCloud) && WP.cloud && WP.cloud.pushSoon) {
+        WP.cloud.pushSoon(!!(writeOpts && writeOpts.force));
+      }
       return true;
     } catch (e) {
       status.problem = 'full';
@@ -3798,6 +4075,7 @@ a.btn.solid { color: var(--ink); }
   load();
   WP.store = {
     get: function () { return state; },
+    getTs: readTs,
     change: change,
     on: function (fn) { listeners.push(fn); },
     status: status,
@@ -3809,6 +4087,17 @@ a.btn.solid { color: var(--ink); }
       load();
       emit('status');
     },
+    applyCloudState: function (remoteState, remoteTs, expectedId) {
+      if (!KEY || (expectedId && expectedId !== accountId)) return false;
+      var curTs = readTs();
+      if (remoteTs && curTs > remoteTs) return false;
+      state = normalize(remoteState || {});
+      state.profile.setup = true;
+      write({ fromCloud: true, ts: remoteTs || Date.now() });
+      if (WP.auth && state.profile.name) WP.auth.syncName(state.profile.name);
+      emit('remote');
+      return true;
+    },
     remindedKey: function () { return KEY ? KEY + '.reminded' : 'ambitiousPlanner.v2.reminded'; },
     exportText: function () { return JSON.stringify({ app: 'ambitious-planner', v: VERSION, saved: new Date().toISOString(), data: state }, null, 1); },
     importText: function (text) {
@@ -3816,7 +4105,7 @@ a.btn.solid { color: var(--ink); }
       try { d = JSON.parse(text); } catch (e) { throw new Error('That file could not be read as a planner backup.'); }
       if (!d || typeof d !== 'object' || !(d.app === 'ambitious-planner' && d.data) && !(d.profile && d.items)) throw new Error('That file is not a planner backup.');
       state = normalize(d.data || d); state.profile.setup = true;
-      write(); emit('change');
+      write({ force: true }); emit('change');
     },
     erase: function (keepProfile) {
       var curName = state && state.profile ? state.profile.name : '';
@@ -3830,9 +4119,97 @@ a.btn.solid { color: var(--ink); }
         state.profile.focusNotify = curFocusNotify;
       }
       try { if (BAD) localStorage.removeItem(BAD); } catch (e) { }
-      write(); emit('change');
+      write({ force: true }); emit('change');
     },
     normalize: normalize
+  };
+
+  /* Cloud bidirectional sync worker (Android APK <-> Web). */
+  var cloudSt = { busy: false, lastAt: 0, lastPullAt: 0, err: '', timer: null, forcePending: false };
+  function runCloudPush(forceFlag) {
+    var tok = WP.auth && WP.auth.getCloudToken ? WP.auth.getCloudToken() : '';
+    var id = accountId;
+    if (!tok || !id) return Promise.resolve(false);
+    var ts = readTs() || Date.now();
+    cloudSt.busy = true; cloudSt.err = '';
+    return WP.auth.cloudReq('PUT', '/sync', {
+      state: state,
+      updatedAt: ts,
+      name: (state && state.profile && state.profile.name) || undefined,
+      force: !!forceFlag
+    }, tok).then(function (res) {
+      cloudSt.busy = false;
+      if (id !== accountId) return false;
+      if (res && res.conflict && res.state && res.updatedAt) {
+        WP.store.applyCloudState(res.state, res.updatedAt, id);
+        cloudSt.lastAt = Date.now();
+        WP.auth.setCloudSynced(res.updatedAt);
+      } else {
+        cloudSt.lastAt = Date.now();
+        WP.auth.setCloudSynced(res && res.updatedAt ? res.updatedAt : ts);
+      }
+      emit('status');
+      return true;
+    }, function (err) {
+      cloudSt.busy = false;
+      if (err && err.status === 401 && WP.auth && WP.auth.clearCloudToken) WP.auth.clearCloudToken();
+      cloudSt.err = (err && err.message) || 'Cloud sync paused.';
+      emit('status');
+      return false;
+    });
+  }
+  function runCloudPull(manual) {
+    var tok = WP.auth && WP.auth.getCloudToken ? WP.auth.getCloudToken() : '';
+    var id = accountId;
+    if (!tok || !id || cloudSt.busy) return Promise.resolve(false);
+    if (!manual && Date.now() - cloudSt.lastPullAt < 8000) return Promise.resolve(false);
+    cloudSt.lastPullAt = Date.now();
+    cloudSt.busy = true; cloudSt.err = '';
+    return WP.auth.cloudReq('GET', '/sync', undefined, tok).then(function (res) {
+      cloudSt.busy = false;
+      if (id !== accountId) return false;
+      var localTs = readTs();
+      var remoteTs = Number(res && res.updatedAt) || 0;
+      var hasRemote = res && res.state && typeof res.state === 'object' && Object.keys(res.state).length > 0;
+      if (hasRemote && remoteTs > localTs) {
+        WP.store.applyCloudState(res.state, remoteTs, id);
+        cloudSt.lastAt = Date.now();
+        WP.auth.setCloudSynced(remoteTs);
+        emit('status');
+        return true;
+      }
+      if (localTs > remoteTs) {
+        return runCloudPush(false);
+      }
+      cloudSt.lastAt = Date.now();
+      WP.auth.setCloudSynced(remoteTs || localTs);
+      emit('status');
+      return true;
+    }, function (err) {
+      cloudSt.busy = false;
+      if (err && err.status === 401 && WP.auth && WP.auth.clearCloudToken) WP.auth.clearCloudToken();
+      if (manual) cloudSt.err = (err && err.message) || 'Cloud sync paused.';
+      emit('status');
+      return false;
+    });
+  }
+  WP.cloud = {
+    state: function () { return cloudSt; },
+    pushSoon: function (force) {
+      if (force) cloudSt.forcePending = true;
+      if (!WP.auth || !WP.auth.getCloudToken || !WP.auth.getCloudToken()) return;
+      clearTimeout(cloudSt.timer);
+      cloudSt.timer = setTimeout(function () {
+        var f = cloudSt.forcePending;
+        cloudSt.forcePending = false;
+        runCloudPush(f);
+      }, 900);
+    },
+    pull: runCloudPull,
+    syncNow: function (manual) {
+      clearTimeout(cloudSt.timer);
+      return runCloudPull(!!manual);
+    }
   };
 })();
 
@@ -5125,6 +5502,7 @@ a.btn.solid { color: var(--ink); }
   window.__onNotifPerm = function (granted) {
     var list = permCallbacks.splice(0, permCallbacks.length);
     list.forEach(function (cb) { try { cb(!!granted); } catch (e) { } });
+    if (WP.notifyBridge && WP.notifyBridge.sync) WP.notifyBridge.sync();
   };
   window.__onBiometricResult = function (ok) {
     var list = bioCallbacks.splice(0, bioCallbacks.length);
@@ -5189,7 +5567,7 @@ a.btn.solid { color: var(--ink); }
           showUpdateModal(d);
         }
       } else if (manual) {
-        toast('You are on the latest version (v' + (d.installedName || '1.4.0') + ')');
+        toast('You are on the latest version (v' + (d.installedName || '1.5.0') + ')');
       }
     } else if (d && !d.ok) {
       updState.info = d;
@@ -5284,6 +5662,28 @@ a.btn.solid { color: var(--ink); }
         try { window.AndroidBridge.openExactAlarmSettings(); } catch (e) { }
       }
     },
+    openAppInfo: function () {
+      if (window.AndroidBridge && window.AndroidBridge.openAppInfoSettings) {
+        try { window.AndroidBridge.openAppInfoSettings(); } catch (e) { }
+      }
+    },
+    testAlarm: function (delaySec) {
+      if (window.AndroidBridge && window.AndroidBridge.scheduleTestReminder) {
+        try { return !!window.AndroidBridge.scheduleTestReminder(delaySec || 5); } catch (e) { return false; }
+      }
+      return false;
+    },
+    sendTestAlert: function () {
+      var title = 'ARK Planner reminder test';
+      var body = 'Task & focus notifications are active on this device.';
+      if (window.AndroidBridge && window.AndroidBridge.showNow) {
+        try { window.AndroidBridge.showNow(title, body, 'test-alert', 'task'); return true; } catch (e) { }
+      }
+      if ('Notification' in window && Notification.permission === 'granted') {
+        try { new Notification(title, { body: body, tag: 'test-alert' }); return true; } catch (e) { }
+      }
+      return false;
+    },
     sync: function () {
       if (!window.AndroidBridge || !window.AndroidBridge.syncReminders) return;
       try { window.AndroidBridge.syncReminders(JSON.stringify(buildReminderPayload())); } catch (e) { }
@@ -5320,9 +5720,9 @@ a.btn.solid { color: var(--ink); }
     isSupported: function () { return !!(window.AndroidBridge && window.AndroidBridge.checkForUpdate); },
     installed: function () {
       if (window.AndroidBridge && window.AndroidBridge.getAppVersionJson) {
-        return parseJsonSafe(window.AndroidBridge.getAppVersionJson()) || { versionCode: 5, versionName: '1.4.0' };
+        return parseJsonSafe(window.AndroidBridge.getAppVersionJson()) || { versionCode: 6, versionName: '1.5.0' };
       }
-      return { versionCode: 5, versionName: '1.4.0' };
+      return { versionCode: 6, versionName: '1.5.0' };
     },
     getUrl: function () {
       if (window.AndroidBridge && window.AndroidBridge.getUpdateUrl) {
@@ -5385,6 +5785,7 @@ a.btn.solid { color: var(--ink); }
       seen.keys.push(key); changed = true;
       if (window.AndroidBridge) {
         toast(it.title + ' \u00b7 ' + D.fmtTime(it.time, profile().clock));
+        notify(it.title, D.fmtTime(it.time, profile().clock), key);
       } else {
         notify(it.title, D.fmtTime(it.time, profile().clock), key);
       }
@@ -5562,7 +5963,7 @@ a.btn.solid { color: var(--ink); }
     }, 15000);
     document.addEventListener('visibilitychange', function () {
       if (document.hidden) { bgAt = Date.now(); }
-      else { focus.beat(); newDay(); WP.notifyBridge.sync(); }
+      else { focus.beat(); newDay(); WP.notifyBridge.sync(); checkReminders(); if (WP.cloud && WP.cloud.pull) WP.cloud.pull(false); }
     });
     window.__onAppBackground = function () { bgAt = Date.now(); };
     window.__onAppResume = function () {
@@ -5573,8 +5974,9 @@ a.btn.solid { color: var(--ink); }
         return;
       }
       bgAt = 0;
-      focus.beat(); newDay(); WP.notifyBridge.sync();
-      if (!$('app').hidden && ui.view === 'settings') render();
+      focus.beat(); newDay(); WP.notifyBridge.sync(); checkReminders();
+      if (WP.cloud && WP.cloud.pull) WP.cloud.pull(false);
+      if (!$('app').hidden && (ui.view === 'settings' || ui.view === 'today')) render();
     };
     window.__openView = function (viewName) {
       if (locked) return;
@@ -5616,6 +6018,8 @@ a.btn.solid { color: var(--ink); }
     WP.secBridge.applyScreenFlag();
     go(ui.view); focus.run(); fit();
     WP.notifyBridge.sync();
+    checkReminders();
+    if (WP.cloud && WP.cloud.pull) WP.cloud.pull(false);
     var open = kept('item'); if (open && findItem(open.id)) editItem(open.id, open.on, { words: open }); else keep('item', null);
     if (WP.updateBridge && WP.updateBridge.isSupported()) setTimeout(function () { WP.updateBridge.autoCheck(); }, 1800);
   }
@@ -7640,14 +8044,14 @@ window.BODY={"front":{"chest":"M272.91 422.84c-18.95-17.19-22-57-12.64-78.79 5.5
   };
 
   /* ================= Settings ================= */
-  var confirmErase = false, confirmDeleteAcct = false, changePassOpen = false, passErr = '', passBusy = false;
+  var confirmErase = false, confirmDeleteAcct = false, changePassOpen = false, linkCloudOpen = false, passErr = '', passBusy = false;
   var pinSetupOpen = false, pinErr = '', pinBusy = false;
   var encPrompt = null, encPassErr = '', encBusy = false;
   var pendingBackup = null, noteLine = '';
   function row(label, control, help) { return h('div.set-row', { 'data-type': 'input' }, h('div.set-label', null, h('span', { text: label }), help ? h('small', { text: help }) : null), control); }
   function doSignOut() {
     document.activeElement && document.activeElement.blur && document.activeElement.blur();
-    confirmErase = false; confirmDeleteAcct = false; changePassOpen = false; pinSetupOpen = false; encPrompt = null; passErr = ''; pinErr = '';
+    confirmErase = false; confirmDeleteAcct = false; changePassOpen = false; linkCloudOpen = false; pinSetupOpen = false; encPrompt = null; passErr = ''; pinErr = '';
     WP.notifyBridge.clear();
     WP.auth.signOut();
     S.switchAccount(null);
@@ -7722,14 +8126,42 @@ window.BODY={"front":{"chest":"M272.91 422.84c-18.95-17.19-22-57-12.64-78.79 5.5
           h('div.row-actions', null,
             h('button.btn.solid', { type: 'submit', text: passBusy ? 'Saving...' : 'Save password', disabled: passBusy }),
             h('button.btn', { type: 'button', text: 'Cancel', onclick: function () { changePassOpen = false; passErr = ''; A.render(); } })));
+      } else if (linkCloudOpen) {
+        var linkIn = h('input.field', { type: 'password', placeholder: 'Enter your account password', 'data-fk': 's-linkp', autocomplete: 'current-password' });
+        acctSection = h('form.acct-pass', { key: 'link-cloud', onsubmit: function (e) {
+          e.preventDefault();
+          if (passBusy) return;
+          passBusy = true; passErr = ''; A.render();
+          WP.auth.linkCloud(linkIn.value).then(function () {
+            passBusy = false; linkCloudOpen = false; passErr = '';
+            A.toast('Cloud sync enabled across reinstall & web');
+            A.render();
+          }, function (err) {
+            passBusy = false; passErr = err.message || 'Could not enable cloud sync.'; A.render();
+          });
+        } },
+          h('p.help', { text: 'Confirm your password once to sync this account to the cloud.' }),
+          linkIn,
+          passErr ? h('p.err', { text: passErr }) : null,
+          h('div.row-actions', null,
+            h('button.btn.solid', { type: 'submit', text: passBusy ? 'Syncing...' : 'Sync account now', disabled: passBusy }),
+            h('button.btn', { type: 'button', text: 'Cancel', onclick: function () { linkCloudOpen = false; passErr = ''; A.render(); } })));
       } else {
+        var cloudState = WP.cloud ? WP.cloud.state() : { busy: false, lastAt: 0, err: '' };
+        var isSynced = !!(acc && acc.cloudSynced);
         acctSection = h('div.acct-box', { key: 'acct' },
           h('div.acct-who', null,
             h('span.acct-badge', null, 'Account: ', h('b', { text: '@' + (acc ? (acc.displayUsername || acc.username) : 'local') })),
-            h('div.row-actions', null,
-              h('button.btn.small', { type: 'button', text: 'Change password', 'data-fk': 's-chgpass', onclick: function () { changePassOpen = true; passErr = ''; A.render(); } }),
-              h('button.btn.small', { type: 'button', text: 'Sign out', 'data-fk': 's-signout', onclick: doSignOut }),
-              h('button.btn.small.ghost.danger', { type: 'button', text: 'Delete', 'data-fk': 's-delacct', onclick: function () { confirmDeleteAcct = true; A.render(); } }))));
+            h('span.dim', { text: isSynced ? (cloudState.busy ? 'Syncing...' : 'Cloud synced') : 'Local only' })),
+          cloudState.err ? h('p.help.warn', { text: cloudState.err }) : h('p.help', { text: isSynced ? 'Synced automatically between Android and Web. Reinstalling the APK keeps your account.' : 'Sync this account to keep your plan across reinstalls and on the web.' }),
+          h('div.row-actions', null,
+            !isSynced ? h('button.btn.small.solid', { type: 'button', text: 'Enable cloud sync', 'data-fk': 's-linkcloud', onclick: function () { linkCloudOpen = true; passErr = ''; A.render(); } })
+              : h('button.btn.small', { type: 'button', text: cloudState.busy ? 'Syncing...' : 'Sync now', 'data-fk': 's-syncnow', disabled: cloudState.busy, onclick: function () {
+                if (WP.cloud) WP.cloud.syncNow(true).then(function (ok) { if (ok) A.toast('Cloud synced'); });
+              } }),
+            h('button.btn.small', { type: 'button', text: 'Change password', 'data-fk': 's-chgpass', onclick: function () { changePassOpen = true; passErr = ''; A.render(); } }),
+            h('button.btn.small', { type: 'button', text: 'Sign out', 'data-fk': 's-signout', onclick: doSignOut }),
+            h('button.btn.small.ghost.danger', { type: 'button', text: 'Delete', 'data-fk': 's-delacct', onclick: function () { confirmDeleteAcct = true; A.render(); } })));
       }
 
       /* Security card */
@@ -7873,7 +8305,7 @@ window.BODY={"front":{"chest":"M272.91 422.84c-18.95-17.19-22-57-12.64-78.79 5.5
                 WP.updateBridge.check(true, v);
               } })))
         : h('section.panel.glass.lens', { 'aria-label': 'Android APK & Releases' }, h('h2', { text: 'Android app & sync' }),
-            h('p.help', { text: 'Planner data is stored locally in this browser. Download an Encrypted backup above and Restore from backup on Android (or vice versa) to carry your plan between devices.' }),
+            h('p.help', { text: 'Your account syncs automatically via cloud between the Web app and the Android APK. You can also export Encrypted backups above anytime.' }),
             h('div.row-actions', null,
               h('a.btn.small.solid', { href: './', text: 'Releases & Download APK' })));
 
@@ -7904,17 +8336,34 @@ window.BODY={"front":{"chest":"M272.91 422.84c-18.95-17.19-22-57-12.64-78.79 5.5
           h('section.panel.glass.lens', { 'aria-label': 'Reminders' }, h('h2', { text: 'Reminders' }),
             remind,
             focusRemind,
-            h('p.help', { text: isNative ? 'Reminders work in the background even when the app is closed.' : canNotify ? 'Only works while this planner is open.' : 'This browser cannot show notifications.' }),
+            h('p.help', { text: isNative ? (permGranted ? (exactMissing ? 'Permission granted, but Exact Alarms are OFF — Android may delay alerts unless allowed below.' : 'Alerts & exact alarm timing active (works in background).') : 'Notification permission is currently OFF. Tap a toggle or open settings below.') : (canNotify ? 'Works while this planner is open.' : 'This browser cannot show notifications.') }),
             noteLine ? h('p.help.warn', { text: noteLine }) : null,
-            (isNative && (!permGranted || exactMissing)) ? h('div.row-actions', null,
+            h('div.row-actions', null,
+              h('button.btn.small', { type: 'button', text: 'Send test alert', 'data-fk': 's-testnotif', onclick: function () {
+                WP.notifyBridge.requestPermission(function (ok) {
+                  if (!ok) { noteLine = 'Notifications are disabled in Android settings.'; A.render(); return; }
+                  WP.notifyBridge.sendTestAlert();
+                  A.toast('Test notification sent');
+                });
+              } }),
+              isNative ? h('button.btn.small', { type: 'button', text: 'Test 5s background alarm', 'data-fk': 's-testalarm', onclick: function () {
+                WP.notifyBridge.requestPermission(function (ok) {
+                  if (!ok) { noteLine = 'Allow Notifications first so the 5s alarm can show.'; A.render(); return; }
+                  if (WP.notifyBridge.testAlarm(5)) {
+                    A.toast(exactMissing ? 'Test set (5s) — allow Exact Timing for instant wake' : 'Alarm set for 5s — lock screen or minimize to test');
+                  }
+                });
+              } }) : null),
+            isNative ? h('div.row-actions', null,
               !permGranted ? h('button.btn.small', { type: 'button', text: 'Open Android notification settings', onclick: function () { WP.notifyBridge.openSettings(); } }) : null,
-              exactMissing ? h('button.btn.small', { type: 'button', text: 'Allow exact reminder timing', onclick: function () { WP.notifyBridge.openExactAlarmSettings(); } }) : null) : null),
+              exactMissing ? h('button.btn.small.solid', { type: 'button', text: 'Allow exact reminder timing', onclick: function () { WP.notifyBridge.openExactAlarmSettings(); } }) : null,
+              h('button.btn.small', { type: 'button', text: 'Battery / Autostart settings', onclick: function () { WP.notifyBridge.openAppInfo(); } })) : null),
           h('section.panel.glass.lens', { 'aria-label': 'Your data' }, h('h2', { text: 'Your data' }),
-            h('p.help', { text: 'Saved on this device only per account. Download a regular or encrypted backup.' }),
+            h('p.help', { text: 'Encrypted locally per account & synced with your cloud profile. Export backups anytime.' }),
             data),
           updSection)));
     },
-    escape: function () { if (confirmErase || confirmDeleteAcct || changePassOpen || pinSetupOpen || encPrompt || pendingBackup) { confirmErase = false; confirmDeleteAcct = false; changePassOpen = false; pinSetupOpen = false; encPrompt = null; pendingBackup = null; A.render(); } }
+    escape: function () { if (confirmErase || confirmDeleteAcct || changePassOpen || linkCloudOpen || pinSetupOpen || encPrompt || pendingBackup) { confirmErase = false; confirmDeleteAcct = false; changePassOpen = false; linkCloudOpen = false; pinSetupOpen = false; encPrompt = null; pendingBackup = null; A.render(); } }
   };
   /* ---- events from a calendar file. An event already in the plan is never added twice: it is known by the
      calendar's own id for it, by the planner's id when the file came from here, or by being the same thing
@@ -8108,18 +8557,24 @@ window.BODY={"front":{"chest":"M272.91 422.84c-18.95-17.19-22-57-12.64-78.79 5.5
     function enterAccount(acc, enableNotif, isNew, jumpAsk) {
       S.switchAccount(acc.id);
       A.reloadDrafts();
-      S.change(function (s) {
-        s.profile.setup = true;
-        if (!s.profile.name && acc.name) s.profile.name = acc.name;
-        if (isNew) {
-          s.profile.reminders = !!enableNotif;
-          s.profile.focusNotify = !!enableNotif;
-        }
-      }, { silent: true });
+      var curProf = (S.get() && S.get().profile) || {};
+      if (isNew || !curProf.setup || (!curProf.name && acc.name)) {
+        S.change(function (s) {
+          s.profile.setup = true;
+          if (!s.profile.name && acc.name) s.profile.name = acc.name;
+          if (isNew) {
+            s.profile.reminders = !!enableNotif;
+            s.profile.focusNotify = !!enableNotif;
+          }
+        }, { silent: true });
+      }
       if (isNew && enableNotif) {
         WP.notifyBridge.requestPermission(function (granted) {
           if (!granted) S.change(function (s) { s.profile.reminders = false; }, { silent: true });
           WP.notifyBridge.sync();
+          if (granted && window.AndroidBridge && !WP.notifyBridge.canExactAlarms()) {
+            A.toast('Tip: Allow exact reminder timing in Settings > Reminders');
+          }
           if (!A.$('app').hidden && ui.view === 'settings') A.render();
         });
       }
@@ -8260,7 +8715,7 @@ window.BODY={"front":{"chest":"M272.91 422.84c-18.95-17.19-22-57-12.64-78.79 5.5
           legCheck,
           errText ? h('p.err', { text: errText }) : null),
         h('div.welcome-foot', null,
-          h('span.dim', { text: 'Encrypted locally on device' }),
+          h('span.dim', { text: 'Cloud synced \u00b7 Encrypted on device' }),
           h('span.grow'),
           h('button.btn.solid', { type: 'submit', text: busy ? 'Please wait...' : (mode === 'signin' ? 'Sign in' : 'Create account'), disabled: busy })),
         h('div.welcome-restore', null,
